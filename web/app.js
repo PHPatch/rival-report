@@ -1,0 +1,255 @@
+import { read, best, push, pct, title, advice } from "./core.js";
+
+const $ = (s) => document.querySelector(s);
+const main = $("#main"), mapSel = $("#map"), teamSel = $("#team");
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const state = { base: "data", index: null, map: null, team: null, open: 0, seen: [], zone: null, drill: null };
+let ticker = 0;
+
+const colour = (s) => (s === 0 ? "var(--s0)" : state.map.sites.length === 3 && s === 1 ? "var(--mid)" : "var(--s1)");
+const word = (s) => state.map.sites[s];
+const inline = (s) => word(s).toLowerCase().replace(/^([abc]) /, (m) => m.toUpperCase());
+const who = (ability) => (state.map.abilities[ability] || []).map(title).join(" or ");
+const spot = (z) => state.map.zones[z].name.replace(/ \(\d+\)$/, "");
+const num = (n) => n.toLocaleString("en-US");
+const day = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+
+async function load(path) {
+  const r = await fetch(path);
+  if (!r.ok) throw new Error(path);
+  return r.json();
+}
+
+/* ---------- board ---------- */
+function board(inside = "", note = "") {
+  const m = state.map, s = 1 / m.grid;
+  const fill = ["#edf0f2", "#e0e5e9", "#ced6dc", "#b9c4cd"];
+  const floor = fill.map((c, i) => `<path fill="${c}" d="${m.sketch.filter((q) => q[2] === i + 1)
+    .map(([x, y]) => `M${(x * s).toFixed(4)} ${(y * s).toFixed(4)}h${s.toFixed(4)}v${s.toFixed(4)}h-${s.toFixed(4)}z`).join("")}"/>`).join("");
+  const sites = m.site_at.map(([x, y], i) => {
+    const w = 0.145;
+    const cx = Math.min(1 - w / 2, Math.max(w / 2, x));
+    return `<rect x="${x - 0.03}" y="${y - 0.03}" width=".06" height=".06" rx=".008" fill="none" stroke="${colour(i)}" stroke-width=".006"/>
+      <rect x="${cx - w / 2}" y="${y - 0.082}" width="${w}" height=".042" rx=".008" fill="${colour(i)}"/>
+      <text x="${cx}" y="${y - 0.052}" font-size=".026" font-weight="600" text-anchor="middle" style="fill:#fff">${word(i)}</text>`;
+  }).join("");
+  const [sx, sy] = m.start_at;
+  const ys = m.sketch.map((q) => q[1] * s), top = Math.min(...ys, ...m.site_at.map((q) => q[1] - 0.06)) - 0.03, tall = Math.max(...ys, sy + 0.03) + 0.05 - top;
+  return `<div class="board"><svg viewBox="0 ${top} 1 ${tall}" role="img" aria-label="Sketch of ${esc(m.map)} from the attackers' side">
+    ${floor}<text x="${sx}" y="${sy + 0.05}" font-size=".026" text-anchor="middle">Attackers start</text>
+    ${sites}${inside}</svg><p>${note}</p></div>`;
+}
+
+const splitBar = (p) => `<div class="split" role="img" aria-label="${p.map((v, i) => `${word(i)} ${Math.round(v * 100)}%`).join(", ")}">${p
+  .map((v, i) => `<div style="flex:${Math.max(v, 0.001)} 1 0;background:${colour(i)};${v < 0.04 ? "padding:0" : ""}">${v >= 0.16 ? `${word(i)} ${Math.round(v * 100)}%` : v >= 0.06 ? Math.round(v * 100) + "%" : ""}</div>`).join("")}</div>`;
+
+/* ---------- report ---------- */
+const STATUS = { held: "Held up later", faded: "Faded", new: "Not checked yet" };
+
+function report() {
+  const m = state.map, t = state.team;
+  if (!t) return none();
+  const live = t.tells.filter((x) => x.status === "held").length;
+  const home = t.name.startsWith("Cloud9");
+  const tell = t.tells[state.open];
+  const dots = tell ? `<g>${zoneRing(tell.zone)}${tell.dots.map(([x, y, s]) => `<circle cx="${x}" cy="${y}" r=".0095" fill="${colour(s)}" stroke="#fff" stroke-width=".003"/>`).join("")}</g>` : "";
+  const note = tell ? (tell.dots.length ? "Each dot is one round, coloured by the site they went on to hit." : "The ring is where the first fights broke out.") : "Drawn only from where players have been.";
+  const sum = t.split.reduce((a, b) => a + b, 0);
+  const head = !t.tells.length ? `${esc(t.name)} give nothing away on ${title(m.map)}`
+    : home ? `What ${esc(t.name)} give away on ${title(m.map)}`
+    : `How to read ${esc(t.name)} on ${title(m.map)}`;
+  main.innerHTML = `<h2>${head}</h2>
+    <p class="lead">${t.tells.length ? `${t.tells.length} early ${t.tells.length === 1 ? "habit points" : "habits point"} to a site in the first ${state.index.window} seconds, and ${live} held up in later matches.` : `No early habit passed the test.`}
+    Based on ${t.rounds} attack rounds in ${t.matches} matches, ${day(t.from)} to ${day(t.to)}.</p>
+    <div class="two">${board(dots, note)}<section>
+      <h3>Where they plant, before you see anything</h3>${splitBar(t.split.map((v) => v / sum))}
+      ${t.tells.length ? `<h3>What gives it away</h3>` : `<p>With this many rounds, nothing they do early points to one site clearly enough. That is a real answer: hold your default.</p>`}
+      ${t.tells.map((x, i) => card(x, i)).join("")}</section></div>`;
+  main.querySelectorAll(".tell").forEach((b) => b.addEventListener("click", () => {
+    const i = +b.dataset.i;
+    state.open = state.open === i ? -1 : i;
+    const y = scrollY;
+    report();
+    scrollTo(0, y);
+    main.querySelector(`.tell[data-i="${i}"]`)?.focus({ preventScroll: true });
+  }));
+}
+
+const zoneRing = (z) => { const [x, y] = state.map.zones[z].at; return `<circle cx="${x}" cy="${y}" r=".062" fill="none" stroke="var(--ink)" stroke-width=".005" stroke-dasharray=".016 .01"/>`; };
+
+function card(x, i) {
+  const k = x.found[0] + x.check[0], n = x.found[1] + x.check[1], open = state.open === i;
+  const league = x.league[1] >= 20 ? `Other teams: ${pct(...x.league)}%` : "Other teams: too few rounds";
+  return `<button class="tell" data-i="${i}" aria-expanded="${open}">
+    <span class="top"><b>${title(x.ability)}${who(x.ability) ? ` <span style="font-weight:400">(${esc(who(x.ability))})</span>` : ""}</b><span class="tag ${x.status}">${STATUS[x.status]}</span></span>
+    <span class="where">${spot(x.zone)}. ${x.kind === "team" ? "This team's own habit" : x.league[1] < 20 ? "Few other teams use it here" : "Other teams show it too"}.</span>
+    <span class="top" style="margin-top:8px"><b style="color:${colour(x.site)}">${word(x.site)}, ${k} of ${n} rounds</b><span>${pct(k, n)}%</span></span>
+    <span class="meter" style="display:block"><i style="width:${pct(k, n)}%;background:${colour(x.site)}"></i><u style="left:${Math.round(x.base * 100)}%"></u></span>
+    <span class="facts"><span>Usually ${Math.round(x.base * 100)}%</span><span>${league}</span><span>Later matches: ${x.check[1] ? `${x.check[0]} of ${x.check[1]}` : "none yet"}</span></span>
+  </button>${open ? `<div class="more"><p style="margin-top:0">${esc(advice(x, state.map.sites))}</p><h3>Rounds to watch</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Against</th><th>Round</th><th>Seen at</th><th>Planted</th></tr></thead><tbody>
+    ${x.evidence.map((r) => `<tr><td>${day(r[0])}</td><td>${esc(r[1])}</td><td>${r[2]}</td><td>${r[3]} s</td><td style="color:${colour(r[4])};font-weight:600">${word(r[4])}</td></tr>`).join("")}</tbody></table></div></div>` : ""}`;
+}
+
+/* ---------- live read ---------- */
+function live() {
+  const m = state.map, t = state.team;
+  if (!t) return none();
+  const p = read(m.model, t.prior, state.seen);
+  const s = best(p), z = state.zone;
+  const at = (i) => Object.keys(m.model.weights).filter((f) => f.endsWith("@" + i));
+  const dots = m.zones.map((q, i) => {
+    const on = state.seen.some((f) => f.endsWith("@" + i));
+    return at(i).length ? `<g class="zone" data-z="${i}" tabindex="0" role="button" aria-label="${esc(q.name)}"><circle cx="${q.at[0]}" cy="${q.at[1]}" r=".034" fill="${on ? "var(--ink)" : "#fff"}" fill-opacity="${on ? 1 : 0.85}" stroke="${i === z ? "var(--ink)" : "#7d8a97"}" stroke-width="${i === z ? 0.008 : 0.004}"/></g>` : "";
+  }).join("");
+  main.innerHTML = `<h2>${state.seen.length ? `${Math.round(p[s] * 100)}% ${inline(s)}` : "What have you seen so far?"}</h2>
+    <p class="lead">Tap a spot on the board, then what you saw there. ${esc(t.name)}, first ${state.index.window} seconds of the round.</p>
+    <div class="two">${board(dots, "Every circle is a spot attackers use early.")}<section>${splitBar(p)}
+      ${z === null ? "" : `<h3>Seen in the ${spot(z)}</h3><div class="chips">${at(z).filter((f) => !state.seen.includes(f)).map((f) => `<button data-f="${f}">${title(f.split("@")[0])}</button>`).join("") || `<span class="quiet">Everything here is already added.</span>`}</div>`}
+      <h3>So far this round</h3>
+      ${state.seen.length ? `<ul class="seen">${state.seen.map((f) => { const [a, i] = f.split("@"), d = push(m.model, t.prior, state.seen, f).points; return `<li><span>${title(a)}, ${spot(i)}<br><span class="quiet">${d === 0 ? "No real change" : `${d > 0 ? "Adds" : "Takes away"} ${Math.abs(d)} ${Math.abs(d) === 1 ? "point" : "points"}`}</span></span><button data-x="${f}">Remove</button></li>`; }).join("")}</ul><button class="act" id="clear">Next round</button>` : `<p class="quiet">Nothing yet. The bar shows where they usually plant.</p>`}
+    </section></div>`;
+  main.querySelectorAll(".zone").forEach((g) => {
+    const go = () => { state.zone = +g.dataset.z; live(); };
+    g.addEventListener("click", go);
+    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+  });
+  main.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => { state.seen.push(b.dataset.f); live(); }));
+  main.querySelectorAll("[data-x]").forEach((b) => b.addEventListener("click", () => { state.seen = state.seen.filter((f) => f !== b.dataset.x); live(); }));
+  $("#clear")?.addEventListener("click", () => { state.seen = []; state.zone = null; live(); });
+}
+
+/* ---------- drill ---------- */
+const SPEED = 2;
+function drill() {
+  const m = state.map;
+  if (!m.drill.length) { main.innerHTML = `<h2>No drill rounds on this map yet</h2>`; return; }
+  state.drill ??= { i: 0, you: 0, tool: 0, t: 0, call: null, running: false };
+  const d = state.drill;
+  if (d.i >= m.drill.length) {
+    main.innerHTML = `<h2>You called ${d.you} of ${m.drill.length}. First Tell called ${d.tool}.</h2>
+      <p class="lead">These rounds are spread evenly over the later matches, which the tool never learned from.</p>
+      <button class="act main" id="again">Play again</button>`;
+    $("#again").addEventListener("click", () => { state.drill = null; drill(); });
+    return;
+  }
+  const q = m.drill[d.i], done = d.call !== null, s = best(q.read);
+  main.innerHTML = `<h2>${done ? (d.call === q.site ? "Right" : "Not this time") + `. They planted at the ${inline(q.site)}.` : "Which site are they going to hit?"}</h2>
+    <p class="lead">${esc(q.team)} attacking ${esc(q.vs)}, ${day(q.date)}, round ${q.n}. Round ${d.i + 1} of ${m.drill.length} in this drill.</p>
+    <div class="two">${board(`<g id="marks"></g>`, `<span id="clock"></span>`)}<section>
+      ${done ? `<h3>First Tell read</h3>${splitBar(q.read)}<p>${s === q.site ? "It got this one right" : "It got this one wrong"}, with ${Math.round(q.read[s] * 100)}% on the ${inline(s)}.</p>` : ""}
+      ${done ? `<p><button class="act main" id="next">${d.i + 1 === m.drill.length ? "See your score" : "Next round"}</button></p>`
+        : d.running || d.t ? `<div class="calls">${m.sites.map((w, i) => `<button class="act" data-c="${i}" style="background:${colour(i)}">${w}</button>`).join("")}</div><p class="quiet">Call it as early as you dare. Keys 1 to ${m.sites.length} work too.</p>`
+        : `<p>Watch the first ${state.index.window} seconds of utility, then call the site.</p><p><button class="act main" id="go">Start the round</button></p>`}
+      <ol id="cues" class="cues"></ol><div class="score"><span><b>${d.you}</b>You</span><span><b>${d.tool}</b>First Tell</span></div></section></div>`;
+  paint(q);
+  $("#go")?.addEventListener("click", () => { d.running = true; drill(); run(q); });
+  $("#next")?.addEventListener("click", () => { d.i++; d.t = 0; d.call = null; drill(); $("#go")?.focus(); });
+  main.querySelectorAll("[data-c]").forEach((b) => b.addEventListener("click", () => call(+b.dataset.c)));
+}
+
+function call(c) {
+  const d = state.drill, q = state.map.drill[d?.i];
+  if (!q || d.call !== null || !(d.running || d.t) || c >= state.map.sites.length) return;
+  clearInterval(ticker);
+  d.running = false; d.call = c; d.t = state.index.window;
+  d.you += c === q.site; d.tool += best(q.read) === q.site;
+  drill();
+}
+
+function run(q) {
+  clearInterval(ticker);
+  const start = performance.now();
+  ticker = setInterval(() => {
+    const d = state.drill;
+    if (!d || !$("#marks")) return clearInterval(ticker);
+    d.t = Math.min(state.index.window, ((performance.now() - start) / 1000) * SPEED);
+    paint(q);
+    if (d.t >= state.index.window) { d.running = false; clearInterval(ticker); }
+  }, 100);
+}
+
+function paint(q) {
+  const d = state.drill, now = q.marks.filter((k) => k.t <= d.t);
+  const used = [];
+  $("#marks").innerHTML = now.map((k, i) => {
+    let [x, y] = k.at;
+    // Several casts from one spot: fan the numbers out so each stays readable
+    for (let turn = 0; used.some((u) => Math.hypot(u[0] - x, u[1] - y) < 0.034) && turn < 40; turn++) {
+      const r = 0.036 * (1 + Math.floor(turn / 8)), a = (turn * Math.PI) / 4;
+      x = k.at[0] + r * Math.cos(a); y = k.at[1] + r * Math.sin(a);
+    }
+    used.push([x, y]);
+    return `<circle cx="${x}" cy="${y}" r=".017" fill="var(--ink)" stroke="#fff" stroke-width=".003"/>
+      <text x="${x}" y="${y + 0.008}" font-size=".022" font-weight="600" text-anchor="middle" style="fill:#fff">${i + 1}</text>`;
+  }).join("");
+  $("#cues").innerHTML = now.map((k) => `<li>${title(k.what)} <span class="quiet">${k.who ? title(k.who) + ", " : ""}${Math.floor(k.t)} s</span></li>`).join("");
+  $("#clock").textContent = `${Math.floor(d.t)} of ${state.index.window} seconds, played at double speed.`;
+}
+
+/* ---------- proof ---------- */
+function proof() {
+  const x = state.index, p = x.proof, h = p.habit, t = p.tells, tm = p.tells_later.team, mp = p.tells_later.map;
+  const bar = (label, v, on) => `<span>${label}</span><i class="${on ? "on" : ""}" style="width:${v}%"></i><b>${v}%</b>`;
+  const later = (g, name) => (g.later_n ? `<h4 style="margin:18px 0 8px">${name}: ${num(g.tells)} found, ${num(g.later_n)} later rounds</h4><div class="bars">${bar("When found", pct(g.found_right, g.found_n))}${bar("Later matches", pct(g.later_right, g.later_n), 1)}${bar("Usual rate", pct(g.expected, g.later_n))}</div>` : "");
+  main.innerHTML = `<h2>In later matches, the read was right ${pct(t.right, t.n)}% of the time. Habit alone: ${pct(h.right, h.n)}%.</h2>
+    <p class="lead">The tool learned from the earlier 70% of rounds on each map, then called ${t.n.toLocaleString("en-US")} rounds from matches played afterwards.</p>
+    <div class="proof">
+      <section><h3>Calling the site at ${x.window} seconds</h3><div class="bars">${bar("Team's usual site", pct(h.right, h.n))}${bar("First Tell", pct(t.right, t.n), 1)}</div>
+        <p class="quiet">Both guess on the same rounds. Some maps have three sites, so a blind guess is right less than half the time.</p></section>
+      <section><h3>When it says a number, does it mean it?</h3><table><thead><tr><th>It said</th><th>Rounds</th><th>It was right</th></tr></thead><tbody>
+        ${p.bins.filter((b) => b[1] >= 20).map((b) => `<tr><td>${Math.round((100 * b[3]) / b[1])}%</td><td>${b[1].toLocaleString("en-US")}</td><td>${pct(b[2], b[1])}%</td></tr>`).join("")}</tbody></table><p class="quiet">It runs a few points too sure in the middle of the range.</p></section>
+      <section><h3>Do habits last?</h3><p>Each habit is found in a team's earlier matches, then checked in its later ones.</p>${later(tm, "A team's own habits")}${later(mp, "Habits everyone has")}
+        <p class="quiet">A habit that looks special to one opponent loses more in later matches than one most teams share. Trust the shared ones first.</p></section>
+      <section><h3>What this cannot tell you</h3><ul style="padding-left:20px;margin-top:0">
+        <li>Only rounds that reached a plant after ${x.window} seconds count: ${x.used.toLocaleString("en-US")} of ${x.total_rounds.toLocaleString("en-US")} rounds. Rounds stopped earlier have no known target.</li>
+        <li>Positions are where the player stood, not where the utility landed.</li>
+        <li>A defender may not see or hear everything listed here.</li>
+        <li>Fakes are in the numbers. They are part of why no read is 100%.</li></ul></section></div>`;
+}
+
+const none = () => { main.innerHTML = `<h2>No team has enough rounds on this map</h2>`; };
+
+/* ---------- shell ---------- */
+const PAGES = { report, live, drill, proof };
+const page = () => PAGES[location.hash.slice(1).split("/")[0]] ? location.hash.slice(1).split("/")[0] : "report";
+function draw() {
+  clearInterval(ticker);
+  if (state.drill && state.drill.call === null) Object.assign(state.drill, { running: false, t: 0 });
+  const now = page();
+  document.querySelectorAll("nav a").forEach((a) => a.hash === "#" + now ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  teamSel.parentElement.hidden = now === "drill" || now === "proof";
+  mapSel.parentElement.hidden = now === "proof";
+  PAGES[now]();
+}
+function pickTeam(id) {
+  state.team = state.map.teams.find((t) => t.id === id) || state.map.teams.find((t) => t.name === "Cloud9")
+    || [...state.map.teams].sort((a, b) => b.tells.length - a.tells.length)[0];
+  Object.assign(state, { open: 0, seen: [], zone: null });
+  teamSel.value = state.team?.id ?? "";
+}
+async function pickMap(id, team) {
+  state.map = await load(`${state.base}/${id}.json`);
+  state.drill = null;
+  mapSel.value = id;
+  teamSel.innerHTML = state.map.teams.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
+  pickTeam(team);
+}
+mapSel.addEventListener("change", async () => { await pickMap(mapSel.value, state.team?.id); draw(); });
+teamSel.addEventListener("change", () => { pickTeam(teamSel.value); draw(); });
+addEventListener("hashchange", () => { draw(); scrollTo(0, 0); });
+addEventListener("keydown", (e) => { if (page() === "drill" && /^[1-3]$/.test(e.key)) call(+e.key - 1); });
+
+try {
+  try { state.index = await load("data/index.json"); } catch { state.base = "sample"; state.index = await load("sample/index.json"); }
+  $("#sample").hidden = !state.index.sample;
+  const ids = state.index.maps.map((m) => m.id);
+  mapSel.innerHTML = ids.map((m) => `<option value="${m}">${title(m)}</option>`).join("");
+  const q = new URLSearchParams(location.search);
+  await pickMap(ids.includes(q.get("map")) ? q.get("map") : ids.includes("lotus") ? "lotus" : ids[0], q.get("team"));
+  $("#foot").textContent = state.index.sample ? "First Tell by PHPatch. Showing invented sample data."
+    : "First Tell by PHPatch. Match data provided by GRID, © GRID eSports GmbH and Riot Games, Inc. Ability positions © 2026 Cloud9 Esports, Inc. Not endorsed by Riot Games, Cloud9, JetBrains or GRID. VALORANT is a trademark of Riot Games, Inc.";
+  draw();
+} catch (err) {
+  main.innerHTML = `<h2>The data files did not load</h2><p>Run <code>python -m firsttell.build --sample</code>, then serve the <code>web</code> folder.</p>`;
+  console.error(err);
+}

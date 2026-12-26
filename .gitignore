@@ -1,0 +1,20 @@
+# Hackathon data is licensed: never commit it or anything built from it
+stl-hackathon-2026-grid-starter/
+*.zst
+*.jsonl
+*.parquet
+*.sqlite
+*.duckdb
+/cache/
+/dist/
+/web/data/
+# local
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+# JetBrains: keep .idea as tool evidence, leave out personal state
+.idea/workspace.xml
+.idea/shelf/
+.idea/**/usage.statistics.xml
+.DS_Store
