@@ -85,8 +85,14 @@ function tellSheet() {
       <text x="${x0}" y="${y0 + 0.008}" font-size=".025" font-weight="700" text-anchor="middle" style="fill:#fff">${i + 1}</text></g>`;
   }).join("");
   const cutoff = `0:${String(Math.floor(state.index.window)).padStart(2, "0")}`;
-  main.innerHTML = `<h2>Tell sheet</h2>
-    <p class="lead">${esc(t.name)} on ${title(state.map.map)}. Up to three early habits that held up in later matches.</p>
+  main.innerHTML = `<div class="sheet-heading"><h2>Tell sheet</h2><button class="act print-button" id="print" type="button">Print</button></div>
+    <dl class="sheet-meta">
+      <div><dt>Team</dt><dd>${esc(t.name)}</dd></div>
+      <div><dt>Map</dt><dd>${esc(title(state.map.map))}</dd></div>
+      <div><dt>Dates</dt><dd>${day(t.from)}–${day(t.to)}</dd></div>
+      <div><dt>Matches</dt><dd>${num(t.matches)}</dd></div>
+    </dl>
+    <p class="lead">Up to three early habits that held up in later matches.</p>
     ${tells.length ? `<div class="two">${board(markers, "Numbered spots match the habits below.")}<ol class="sheet">${tells.map((x, i) => `<li>
       <div>
         <span><b>${i + 1}. If you see:</b> ${esc(title(x.ability))}${who(x.ability) ? ` (${esc(who(x.ability))})` : ""} in the ${esc(spot(x.zone))} before ${cutoff}.</span>
@@ -94,6 +100,7 @@ function tellSheet() {
         <span><b>Do:</b> ${esc(advice(x, state.map.sites))}</span>
       </div>
     </li>`).join("")}</ol></div>` : `<p class="sheet-empty">Nothing they do early is worth acting on. Hold your default.</p>`}`;
+  $("#print").addEventListener("click", () => window.print());
 }
 
 const zoneRing = (z) => { const [x, y] = state.map.zones[z].at; return `<circle cx="${x}" cy="${y}" r=".062" fill="none" stroke="var(--ink)" stroke-width=".005" stroke-dasharray=".016 .01"/>`; };
