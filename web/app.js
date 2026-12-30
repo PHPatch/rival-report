@@ -1,4 +1,7 @@
-import { read, best, push, pct, title, advice, sheet, sheetExpectation } from "./core.js";
+import {
+  read, best, push, pct, title, advice, sheet, sheetExpectation, sheetDo, sheetWindow,
+  sheetTitle, sheetSpotLabel, sheetMarkerPositions,
+} from "./core.js";
 
 const $ = (s) => document.querySelector(s);
 const main = $("#main"), mapSel = $("#map"), teamSel = $("#team");
@@ -79,13 +82,14 @@ function tellSheet() {
   const t = state.team;
   if (!t) return none();
   const tells = sheet(t);
-  const markers = tells.map((x, i) => {
-    const [x0, y0] = state.map.zones[x.zone].at;
-    return `<g aria-label="Habit ${i + 1}, ${esc(spot(x.zone))}"><circle cx="${x0}" cy="${y0}" r=".025" fill="${colour(x.site)}" stroke="#fff" stroke-width=".004"/>
-      <text x="${x0}" y="${y0 + 0.008}" font-size=".025" font-weight="700" text-anchor="middle" style="fill:#fff">${i + 1}</text></g>`;
+  const home = t.name.startsWith("Cloud9");
+  const sum = t.split.reduce((a, b) => a + b, 0);
+  const markers = sheetMarkerPositions(tells, state.map.zones).map((mark, i) => {
+    const name = sheetSpotLabel(tells[i], tells, state.map.zones, i);
+    return `<g aria-label="Habit ${mark.number}, ${esc(name)}"><circle cx="${mark.x}" cy="${mark.y}" r=".025" fill="${colour(tells[i].site)}" stroke="#fff" stroke-width=".004"/>
+      <text x="${mark.x}" y="${mark.y + 0.008}" font-size=".025" font-weight="700" text-anchor="middle" style="fill:#fff">${mark.number}</text></g>`;
   }).join("");
-  const cutoff = `0:${String(Math.floor(state.index.window)).padStart(2, "0")}`;
-  main.innerHTML = `<div class="sheet-heading"><h2>Tell sheet</h2><button class="act print-button" id="print" type="button">Print</button></div>
+  main.innerHTML = `<div class="sheet-heading"><h2>${sheetTitle(t)}</h2><button class="act print-button" id="print" type="button">Print</button></div>
     <dl class="sheet-meta">
       <div><dt>Team</dt><dd>${esc(t.name)}</dd></div>
       <div><dt>Map</dt><dd>${esc(title(state.map.map))}</dd></div>
@@ -95,11 +99,14 @@ function tellSheet() {
     <p class="lead">Up to three early habits that held up in later matches.</p>
     ${tells.length ? `<div class="two">${board(markers, "Numbered spots match the habits below.")}<ol class="sheet">${tells.map((x, i) => `<li>
       <div>
-        <span><b>${i + 1}. If you see:</b> ${esc(title(x.ability))}${who(x.ability) ? ` (${esc(who(x.ability))})` : ""} in the ${esc(spot(x.zone))} before ${cutoff}.</span>
+        <span><b>${i + 1}. If you see:</b> ${esc(title(x.ability))}${who(x.ability) ? ` (${esc(who(x.ability))})` : ""} in the ${esc(sheetSpotLabel(x, tells, state.map.zones, i))} ${sheetWindow(state.index.window)}.</span>
         <span><b>Expect:</b> ${esc(sheetExpectation(x, state.map.sites))}.</span>
-        <span><b>Do:</b> ${esc(advice(x, state.map.sites, true))}</span>
+        <span><b>Do:</b> ${esc(sheetDo(x, state.map.sites, home))}</span>
       </div>
-    </li>`).join("")}</ol></div>` : `<p class="sheet-empty">Nothing they do early is worth acting on. Hold your default.</p>`}`;
+    </li>`).join("")}</ol></div>` : `<p class="sheet-empty">Nothing they do early is worth acting on. Hold your default.</p>
+      <div class="two">${board("", "Drawn only from where players have been.")}<section>
+        <h3>Where they plant, before you see anything</h3>${splitBar(t.split.map((v) => v / sum))}
+      </section></div>`}`;
   $("#print").addEventListener("click", () => window.print());
 }
 
