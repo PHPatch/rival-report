@@ -65,7 +65,7 @@ export function sheetExpectation(tell, sites) {
 
 export function sheetDo(tell, sites) {
   const site = sites[tell.site].toLowerCase();
-  const lean = site.replace(" site", "");
+  const lean = site.replace(" site", "").replace(/^[abc]$/, (m) => m.toUpperCase());
   return tell.check[1] < 5
     ? `Lean ${lean}, but stay ready to turn.`
     : `Lean ${lean}, keep one player home.`;

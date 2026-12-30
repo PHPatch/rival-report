@@ -110,10 +110,10 @@ function startHereSection(entries) {
   const links = visible.map((entry) => {
     const tell = entry.firstHabit;
     const [right, rounds] = tell.check;
-    const summary = `${title(entry.map.map)}, ${entry.teamName}: ${title(tell.ability)} points to the ${entry.map.sites[tell.site].toLowerCase()}, ${right} of ${rounds} later rounds (usually ${Math.round((tell.base_check ?? 0) * 100)}%)`;
+    const summary = `${title(entry.map.map)}, ${entry.teamName}: ${title(tell.ability)} points to the ${entry.map.sites[tell.site].toLowerCase().replace(/^[abc] /, (m) => m.toUpperCase())}, ${right} of ${rounds} later rounds (usually ${Math.round((tell.base_check ?? 0) * 100)}%)`;
     return `<li><a class="start-link" href="#sheet" data-map="${esc(entry.map.map)}" data-team="${esc(entry.teamId)}">${esc(summary)}</a></li>`;
   }).join("");
-  return `<section class="start-here"><h3>Start here</h3>
+  return `<section class="start-here"><h3>Habits that held up, by team and map</h3>
     ${mapScanReady ? entries.length ? `<ol class="start-list">${links}</ol>` : `<p class="quiet">No clear habits found across the available maps.</p>`
       : `<p class="quiet">Looking through the other maps...</p>${entries.length ? `<ol class="start-list">${links}</ol>` : ""}`}
     ${mapScanReady && entries.length > 8 && !state.showAllStart ? `<button class="act" id="show-all-start" type="button">Show all ${num(entries.length)}</button>` : ""}

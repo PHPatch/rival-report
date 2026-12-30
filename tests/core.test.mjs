@@ -65,6 +65,7 @@ assert.equal(sheetDo({ site: 0, check: [9, 11] }, ["Left site", "Right site"]),
   "Lean left, keep one player home.");
 assert.equal(sheetDo({ site: 1, check: [3, 4] }, ["Left site", "Right site"]),
   "Lean right, but stay ready to turn.");
+assert.equal(sheetDo({ site: 0, check: [9, 11] }, ["A site", "B site"]), "Lean A, keep one player home.");
 assert.equal(sheetIntro(20), "Up to three habits from the first 20 seconds of a round, each still true in later matches.");
 assert.equal(sheetIsHome({ name: "Cloud9 Academy" }), true);
 assert.equal(sheetIfLabel({ name: "Cloud9 Academy" }), "If we show:");
