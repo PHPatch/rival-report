@@ -36,6 +36,10 @@ export function sheet(team) {
     .slice(0, 3);
 }
 
+export function sheetExpectation(tell, sites) {
+  return `${sites[tell.site]}, ${tell.check[0]} of ${tell.check[1]} later rounds, usually ${Math.round(tell.base * 100)}%`;
+}
+
 export function advice(tell, sites) {
   const k = tell.found[0] + tell.check[0], n = tell.found[1] + tell.check[1];
   const site = sites[tell.site].toLowerCase();

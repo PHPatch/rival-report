@@ -1,4 +1,4 @@
-import { read, best, push, pct, title, advice, sheet } from "./core.js";
+import { read, best, push, pct, title, advice, sheet, sheetExpectation } from "./core.js";
 
 const $ = (s) => document.querySelector(s);
 const main = $("#main"), mapSel = $("#map"), teamSel = $("#team");
@@ -79,13 +79,21 @@ function tellSheet() {
   const t = state.team;
   if (!t) return none();
   const tells = sheet(t);
+  const markers = tells.map((x, i) => {
+    const [x0, y0] = state.map.zones[x.zone].at;
+    return `<g aria-label="Habit ${i + 1}, ${esc(spot(x.zone))}"><circle cx="${x0}" cy="${y0}" r=".025" fill="${colour(x.site)}" stroke="#fff" stroke-width=".004"/>
+      <text x="${x0}" y="${y0 + 0.008}" font-size=".025" font-weight="700" text-anchor="middle" style="fill:#fff">${i + 1}</text></g>`;
+  }).join("");
+  const cutoff = `0:${String(Math.floor(state.index.window)).padStart(2, "0")}`;
   main.innerHTML = `<h2>Tell sheet</h2>
     <p class="lead">${esc(t.name)} on ${title(state.map.map)}. Up to three early habits that held up in later matches.</p>
-    ${tells.length ? `<ol class="sheet">${tells.map((x) => `<li>
-      <div><b>${title(x.ability)}${who(x.ability) ? ` <span>(${esc(who(x.ability))})</span>` : ""}</b>
-        <span>At ${esc(spot(x.zone))}; lean ${esc(word(x.site))}.</span></div>
-      <strong>${x.check[0]} of ${x.check[1]} later rounds (${pct(...x.check)}%)</strong>
-    </li>`).join("")}</ol>` : `<p class="sheet-empty">Nothing they do early is worth acting on. Hold your default.</p>`}`;
+    ${tells.length ? `<div class="two">${board(markers, "Numbered spots match the habits below.")}<ol class="sheet">${tells.map((x, i) => `<li>
+      <div>
+        <span><b>${i + 1}. If you see:</b> ${esc(title(x.ability))}${who(x.ability) ? ` (${esc(who(x.ability))})` : ""} in the ${esc(spot(x.zone))} before ${cutoff}.</span>
+        <span><b>Expect:</b> ${esc(sheetExpectation(x, state.map.sites))}.</span>
+        <span><b>Do:</b> ${esc(advice(x, state.map.sites))}</span>
+      </div>
+    </li>`).join("")}</ol></div>` : `<p class="sheet-empty">Nothing they do early is worth acting on. Hold your default.</p>`}`;
 }
 
 const zoneRing = (z) => { const [x, y] = state.map.zones[z].at; return `<circle cx="${x}" cy="${y}" r=".062" fill="none" stroke="var(--ink)" stroke-width=".005" stroke-dasharray=".016 .01"/>`; };

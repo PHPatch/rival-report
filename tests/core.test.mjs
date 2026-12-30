@@ -1,7 +1,7 @@
 // Run by pytest: node tests/core.test.mjs <map.json>
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { read, push, title, advice, pct, sheet } from "../web/core.js";
+import { read, push, title, advice, pct, sheet, sheetExpectation } from "../web/core.js";
 
 const m = JSON.parse(readFileSync(process.argv[2]));
 assert.ok(m.drill.length > 5);
@@ -16,6 +16,8 @@ assert.equal(pct(1, 0), 0);
 const t = { site: 0, found: [9, 10], check: [5, 6], status: "held" };
 assert.match(advice(t, ["Left site", "Right site"]), /Lean left .* 2 of 16/);
 assert.match(advice({ ...t, status: "faded" }, ["Left site", "Right site"]), /Do not act/);
+assert.equal(sheetExpectation({ site: 0, found: [10, 10], check: [9, 11], base: 0.46 }, ["Left site", "Right site"]),
+  "Left site, 9 of 11 later rounds, usually 46%");
 const habit = (ability, status, right, rounds) => ({ ability, status, check: [right, rounds] });
 const team = { tells: [
   habit("rate-tie-smaller", "held", 8, 10),
