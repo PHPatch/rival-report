@@ -2,7 +2,7 @@
 
 First Tell shows VALORANT coaches which early utility gives away the site an attacking team is about to hit, and whether that habit held up in later matches.
 
-**[Try the demo](https://first-tell.amplify.app)** or [watch the video](VIDEO_URL). An entry in the Cloud9 x JetBrains hackathon, category 1.
+**[Try the demo](https://first-tell.amplify.app)** or [watch the video](https://youtu.be/KYugbY1SlQA). An entry in the Cloud9 x JetBrains hackathon, category 1.
 
 - **Tell sheet:** one page for the coach's folder. At most three habits: what you see, which site to expect, what to do. If nothing held up, it says so. Pick Cloud9 to see what they give away themselves.
 - **Report:** pick a team and map. See every habit, how it did later, and the latest rounds to watch.
