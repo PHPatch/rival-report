@@ -27,9 +27,17 @@ export const title = (slug) =>
 /** The three held habits with the strongest cautious later-match record. */
 export function sheet(team) {
   return (team?.tells ?? [])
-    .filter((tell) => tell.status === "held" && tell.check[1] > 0 && 2 * tell.check[0] >= tell.check[1])
+    .filter((tell) => {
+      const [right, rounds] = tell.check;
+      const base = tell.base_check ?? 0;
+      return tell.status === "held" && rounds > 0 && right / rounds >= 0.5 && right / rounds - base >= 0.15;
+    })
     .sort((a, b) => {
-      const score = (tell) => (tell.check[0] + 4 * (tell.base_check ?? 0)) / (tell.check[1] + 4);
+      const score = (tell) => {
+        const [right, rounds] = tell.check;
+        const base = tell.base_check ?? 0;
+        return (right + 4 * base) / (rounds + 4) - base;
+      };
       return score(b) - score(a) || b.check[1] - a.check[1];
     })
     .slice(0, 3);
@@ -40,8 +48,7 @@ export function sheetExpectation(tell, sites) {
   return tell.check[1] < 5 ? `${expectation}. Small sample` : expectation;
 }
 
-export function sheetDo(tell, sites, homeTeam = false) {
-  if (homeTeam) return "Break the habit: show this, then go somewhere else at least once a half.";
+export function sheetDo(tell, sites) {
   const site = sites[tell.site].toLowerCase();
   const lean = site.replace(" site", "");
   return tell.check[1] < 5
@@ -49,9 +56,20 @@ export function sheetDo(tell, sites, homeTeam = false) {
     : `Lean ${lean}, keep one player home.`;
 }
 
-export const sheetWindow = (window) => `in the first ${Math.floor(window)} ${Math.floor(window) === 1 ? "second" : "seconds"}`;
+export function sheetIntro(window) {
+  const duration = Math.floor(window);
+  return `Up to three habits from the first ${duration} ${duration === 1 ? "second" : "seconds"} of a round, each still true in later matches.`;
+}
 
-export const sheetTitle = (team) => team?.name?.startsWith("Cloud9") ? "What we give away" : "Tell sheet";
+export const sheetIsHome = (team) => team?.name?.startsWith("Cloud9") ?? false;
+export const sheetIfLabel = (team) => sheetIsHome(team) ? "If we show:" : "If you see:";
+export const sheetBreakAdvice = (team, tells) => sheetIsHome(team) && tells.length
+  ? "Break the habit: show these, then go somewhere else at least once a half."
+  : "";
+export const sheetEmptyMessage = (team) => sheetIsHome(team)
+  ? "Nothing we do early gives us away."
+  : "Nothing they do early is worth acting on. Hold your default.";
+export const sheetTitle = (team) => sheetIsHome(team) ? "What we give away" : "Tell sheet";
 
 const cleanSpotName = (name) => name.replace(/ \(\d+\)$/, "");
 

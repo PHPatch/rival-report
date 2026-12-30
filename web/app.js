@@ -1,5 +1,6 @@
 import {
-  read, best, push, pct, title, advice, sheet, sheetExpectation, sheetDo, sheetWindow,
+  read, best, push, pct, title, advice, sheet, sheetExpectation, sheetDo,
+  sheetIsHome, sheetIntro, sheetIfLabel, sheetBreakAdvice, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions,
 } from "./core.js";
 
@@ -82,7 +83,8 @@ function tellSheet() {
   const t = state.team;
   if (!t) return none();
   const tells = sheet(t);
-  const home = t.name.startsWith("Cloud9");
+  const home = sheetIsHome(t);
+  const breakAdvice = sheetBreakAdvice(t, tells);
   const sum = t.split.reduce((a, b) => a + b, 0);
   const markers = sheetMarkerPositions(tells, state.map.zones).map((mark, i) => {
     const name = sheetSpotLabel(tells[i], tells, state.map.zones, i);
@@ -96,14 +98,15 @@ function tellSheet() {
       <div><dt>Dates</dt><dd>${day(t.from)}–${day(t.to)}</dd></div>
       <div><dt>Matches</dt><dd>${num(t.matches)}</dd></div>
     </dl>
-    <p class="lead">Up to three early habits that held up in later matches.</p>
+    <p class="lead">${esc(sheetIntro(state.index.window))}</p>
+    ${breakAdvice ? `<p class="lead">${esc(breakAdvice)}</p>` : ""}
     ${tells.length ? `<div class="two">${board(markers, "Numbered spots match the habits.")}<ol class="sheet">${tells.map((x, i) => `<li>
       <div>
-        <span><b>${i + 1}. If you see:</b> ${esc(title(x.ability))}${who(x.ability) ? ` (${esc(who(x.ability))})` : ""} in the ${esc(sheetSpotLabel(x, tells, state.map.zones, i))} ${sheetWindow(state.index.window)}.</span>
+        <span><b>${i + 1}. ${sheetIfLabel(t)}</b> ${esc(title(x.ability))}${who(x.ability) ? ` (${esc(who(x.ability))})` : ""} in the ${esc(sheetSpotLabel(x, tells, state.map.zones, i))}.</span>
         <span><b>Expect:</b> ${esc(sheetExpectation(x, state.map.sites))}.</span>
-        <span><b>Do:</b> ${esc(sheetDo(x, state.map.sites, home))}</span>
+        ${home ? "" : `<span><b>Do:</b> ${esc(sheetDo(x, state.map.sites))}</span>`}
       </div>
-    </li>`).join("")}</ol></div>` : `<p class="sheet-empty">Nothing they do early is worth acting on. Hold your default.</p>
+    </li>`).join("")}</ol></div>` : `<p class="sheet-empty">${esc(sheetEmptyMessage(t))}</p>
       <div class="two">${board("", "Drawn only from where players have been.")}<section>
         <h3>Where they plant, before you see anything</h3>${splitBar(t.split.map((v) => v / sum))}
       </section></div>`}`;

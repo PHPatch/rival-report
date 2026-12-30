@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  read, push, title, advice, pct, sheet, sheetExpectation, sheetDo, sheetWindow,
+  read, push, title, advice, pct, sheet, sheetExpectation, sheetDo,
+  sheetIsHome, sheetIntro, sheetIfLabel, sheetBreakAdvice, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions,
 } from "../web/core.js";
 
@@ -29,7 +30,7 @@ const team = { tells: [
   habit("rate-tie-smaller", "held", 8, 10),
   habit("rate-tie-larger", "held", 16, 20),
   habit("second-rate", "held", 15, 20),
-  habit("third-rate", "held", 6, 10),
+  habit("third-rate", "held", 7, 10),
   habit("fourth-rate", "held", 5, 10),
   habit("not-held", "faded", 10, 10),
   habit("not-checked", "new", 10, 10),
@@ -43,22 +44,37 @@ assert.deepEqual(sheet({ tells: [
   habit("larger-sample", "held", 9, 11, 0.5),
 ] }).map((x) => x.ability), ["larger-sample", "tiny-perfect"]);
 assert.deepEqual(sheet({ tells: [
-  habit("fewer-later-rounds", "held", 1, 2, 0.65),
-  habit("more-later-rounds", "held", 4, 8, 0.8),
+  habit("fewer-later-rounds", "held", 3, 4, 0.5),
+  habit("more-later-rounds", "held", 8, 12, 0.5),
 ] }).map((x) => x.ability), ["more-later-rounds", "fewer-later-rounds"]);
 assert.deepEqual(sheet({ tells: [
-  habit("below-half", "held", 4, 10),
-  habit("exactly-half", "held", 5, 10),
-] }).map((x) => x.ability), ["exactly-half"]);
+] }).map((x) => x.ability), []);
+assert.deepEqual(sheet({ tells: [
+  habit("higher-rate-small-lift", "held", 9, 10, 0.7),
+  habit("lower-rate-bigger-lift", "held", 8, 10, 0.5),
+] }).map((x) => x.ability), ["lower-rate-bigger-lift", "higher-rate-small-lift"]);
+assert.deepEqual(sheet({ tells: [
+  habit("exactly-15-points", "held", 65, 100, 0.5),
+  habit("under-15-points", "held", 64, 100, 0.5),
+  habit("below-half", "held", 4, 10, 0.2),
+  habit("at-least-half-and-lift", "held", 5, 10, 0.3),
+] }).map((x) => x.ability), ["exactly-15-points", "at-least-half-and-lift"]);
 assert.equal(sheetExpectation({ site: 1, check: [3, 4], base_check: 0.625 }, ["Left site", "Right site"]),
   "Right site, 3 of 4 later rounds, usually 63%. Small sample");
 assert.equal(sheetDo({ site: 0, check: [9, 11] }, ["Left site", "Right site"]),
   "Lean left, keep one player home.");
 assert.equal(sheetDo({ site: 1, check: [3, 4] }, ["Left site", "Right site"]),
   "Lean right, but stay ready to turn.");
-assert.equal(sheetDo({ site: 0, check: [9, 11] }, ["Left site", "Right site"], true),
-  "Break the habit: show this, then go somewhere else at least once a half.");
-assert.equal(sheetWindow(20), "in the first 20 seconds");
+assert.equal(sheetIntro(20), "Up to three habits from the first 20 seconds of a round, each still true in later matches.");
+assert.equal(sheetIsHome({ name: "Cloud9 Academy" }), true);
+assert.equal(sheetIfLabel({ name: "Cloud9 Academy" }), "If we show:");
+assert.equal(sheetIfLabel({ name: "Other team" }), "If you see:");
+assert.equal(sheetBreakAdvice({ name: "Cloud9 Academy" }, [{}]),
+  "Break the habit: show these, then go somewhere else at least once a half.");
+assert.equal(sheetBreakAdvice({ name: "Cloud9 Academy" }, []), "");
+assert.equal(sheetBreakAdvice({ name: "Other team" }, [{}]), "");
+assert.equal(sheetEmptyMessage({ name: "Cloud9 Academy" }), "Nothing we do early gives us away.");
+assert.equal(sheetEmptyMessage({ name: "Other team" }), "Nothing they do early is worth acting on. Hold your default.");
 assert.equal(sheetTitle({ name: "Cloud9 Academy" }), "What we give away");
 assert.equal(sheetTitle({ name: "Other team" }), "Tell sheet");
 const sameSpot = [habit("one", "held", 8, 10, 0.5, 0), habit("two", "held", 7, 10, 0.5, 0)];
