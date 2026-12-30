@@ -209,3 +209,12 @@ def test_no_match_data_in_git():
                            capture_output=True, text=True, check=True).stdout.split()
     bad = (".zst", ".jsonl", ".parquet", ".sqlite", ".duckdb", ".csv")
     assert files and not [x for x in files if x.endswith(bad) or x.startswith(("web/data", "cache"))]
+
+
+def test_only_small_excerpts_of_rounds(built):
+    """The data licence allows small excerpts only: a few rounds per held habit, no more."""
+    tells = [t for team in built[1]["teams"] for t in team["tells"]]
+    assert tells
+    for t in tells:
+        assert len(t["evidence"]) <= (3 if t["status"] == "held" else 0)
+        assert len(t["dots"]) <= len(t["evidence"])

@@ -82,7 +82,7 @@ function report() {
   const home = t.name.startsWith("Cloud9");
   const tell = t.tells[state.open];
   const dots = tell ? `<g>${zoneRing(tell.zone)}${tell.dots.map(([x, y, s]) => `<circle cx="${x}" cy="${y}" r=".0095" fill="${colour(s)}" stroke="#fff" stroke-width=".003"/>`).join("")}</g>` : "";
-  const note = tell ? (tell.dots.length ? "Each dot is one round, coloured by the site they went on to hit." : "The ring is where the first fights broke out.") : "Drawn only from where players have been.";
+  const note = tell ? (tell.dots.length ? "The ring is the spot. The dots are the latest rounds, coloured by the site they went on to hit." : "The ring is the spot.") : "Drawn only from where players have been.";
   const sum = t.split.reduce((a, b) => a + b, 0);
   const head = !t.tells.length ? `${esc(t.name)} give nothing away on ${title(m.map)}`
     : home ? `What ${esc(t.name)} give away on ${title(m.map)}`
@@ -109,7 +109,7 @@ function startHereSection(entries) {
   const links = visible.map((entry) => {
     const tell = entry.firstHabit;
     const [right, rounds] = tell.check;
-    const summary = `${title(entry.map.map)}, ${entry.teamName}: ${title(tell.ability)} points to the ${entry.map.sites[tell.site].toLowerCase().replace(/^[abc] /, (m) => m.toUpperCase())}, ${right} of ${rounds} later rounds (usually ${Math.round((tell.base_check ?? 0) * 100)}%)`;
+    const summary = `${title(entry.map.map)}, ${entry.teamName}: ${title(tell.ability)} points to ${entry.map.sites[tell.site].toLowerCase().replace(/^[abc] /, (m) => m.toUpperCase())}, ${right} of ${rounds} later rounds (usually ${Math.round((tell.base_check ?? 0) * 100)}%)`;
     return `<li><a class="start-link" href="#sheet" data-map="${esc(entry.map.map)}" data-team="${esc(entry.teamId)}">${esc(summary)}</a></li>`;
   }).join("");
   return `<section class="start-here"><h3>Habits that held up, by team and map</h3>
@@ -176,8 +176,8 @@ function card(x, i) {
     <span class="top" style="margin-top:8px"><b style="color:${colour(x.site)}">${word(x.site)}, ${k} of ${n} rounds</b><span>${pct(k, n)}%</span></span>
     <span class="meter" style="display:block"><i style="width:${pct(k, n)}%;background:${colour(x.site)}"></i><u style="left:${Math.round(x.base * 100)}%"></u></span>
     <span class="facts"><span>Usually ${Math.round(x.base * 100)}%</span><span>${league}</span><span>Later matches: ${x.check[1] ? `${x.check[0]} of ${x.check[1]}` : "none yet"}</span></span>
-  </button>${open ? `<div class="more"><p style="margin-top:0">${esc(advice(x, state.map.sites))}</p><h3>Rounds to watch</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Against</th><th>Round</th><th>Seen at</th><th>Planted</th></tr></thead><tbody>
-    ${x.evidence.map((r) => `<tr><td>${day(r[0])}</td><td>${esc(r[1])}</td><td>${r[2]}</td><td>${r[3]} s</td><td style="color:${colour(r[4])};font-weight:600">${word(r[4])}</td></tr>`).join("")}</tbody></table></div></div>` : ""}`;
+  </button>${open ? `<div class="more"><p style="margin-top:0">${esc(advice(x, state.map.sites))}</p>${x.evidence.length ? `<h3>Latest rounds to watch</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Against</th><th>Round</th><th>Seen at</th><th>Planted</th></tr></thead><tbody>
+    ${x.evidence.map((r) => `<tr><td>${day(r[0])}</td><td>${esc(r[1])}</td><td>${r[2]}</td><td>${r[3]} s</td><td style="color:${colour(r[4])};font-weight:600">${word(r[4])}</td></tr>`).join("")}</tbody></table></div>` : ""}</div>` : ""}`;
 }
 
 /* ---------- live read ---------- */

@@ -23,7 +23,9 @@ MIN_MAP_ROUNDS = 400
 MIN_TEAM_ROUNDS = 20
 HOME_TEAMS = ("Cloud9", "Cloud9 GC")
 MIN_HOME_ROUNDS = 12
-DRILL_PER_MAP = 12
+# The data licence allows only small excerpts of rounds in the demo, so few are shown.
+DRILL_PER_MAP = 5
+ROUNDS_PER_HABIT = 3
 GRID = 96
 
 
@@ -31,8 +33,8 @@ LETTERS = Path(__file__).with_name("site_letters.json")
 
 
 def site_names(map_name: str, k: int) -> list[str]:
-    """Left/right from the attackers' view, unless someone who knows the map has
-    filled in its letters (left to right) in site_letters.json."""
+    """The site letters, left to right in the attackers' view (site_letters.json), or
+    plain left/right for a map that has none there."""
     letters = json.loads(LETTERS.read_text()).get(map_name) or []
     return [f"{x} site" for x in letters] if len(letters) == k else SITE_WORDS[k]
 
@@ -170,7 +172,7 @@ def build_map(name: str, rounds: list[dict], team_names: dict) -> dict:
 def pack_tell(t: dict, frame: MapFrame) -> dict:
     ability, zone = t["feature"]
     rows, dots = [], []
-    for r in t["rounds"]:
+    for r in t["rounds"][-ROUNDS_PER_HABIT:] if t["status"] == "held" else []:
         when = r["seen"][t["feature"]]
         rows.append([r["date"], r["defend"]["name"], r["n"], round(when), r["site"], r["series"]])
         if ability != "fight":

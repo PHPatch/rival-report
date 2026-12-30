@@ -1,1 +1,52 @@
-{}
+{
+ "abyss": [
+  "B",
+  "A"
+ ],
+ "ascent": [
+  "B",
+  "A"
+ ],
+ "bind": [
+  "B",
+  "A"
+ ],
+ "breeze": [
+  "B",
+  "A"
+ ],
+ "corrode": [
+  "B",
+  "A"
+ ],
+ "fracture": [
+  "B",
+  "A"
+ ],
+ "haven": [
+  "C",
+  "B",
+  "A"
+ ],
+ "icebox": [
+  "B",
+  "A"
+ ],
+ "lotus": [
+  "C",
+  "B",
+  "A"
+ ],
+ "pearl": [
+  "B",
+  "A"
+ ],
+ "split": [
+  "B",
+  "A"
+ ],
+ "sunset": [
+  "B",
+  "A"
+ ]
+}

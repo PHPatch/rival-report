@@ -8,7 +8,7 @@ import {
 } from "../web/core.js";
 
 const m = JSON.parse(readFileSync(process.argv[2]));
-assert.ok(m.drill.length > 5);
+assert.equal(m.drill.length, 5);
 for (const d of m.drill) {
   read(m.model, d.prior, d.seen).forEach((v, i) => assert.ok(Math.abs(v - d.read[i]) < 2e-3, `${v} vs ${d.read[i]}`));
 }
@@ -20,6 +20,7 @@ assert.equal(pct(1, 0), 0);
 const t = { site: 0, found: [9, 10], check: [5, 6], status: "held" };
 assert.match(advice(t, ["Left site", "Right site"]), /Lean left .* 2 of 16/);
 assert.match(advice({ ...t, found: [10, 10], check: [9, 11] }, ["Left site", "Right site"]), /2 of 21 rounds/);
+assert.match(advice(t, ["A site", "B site"]), /Lean A when/);
 assert.match(advice({ ...t, status: "faded" }, ["Left site", "Right site"]), /Do not act/);
 assert.equal(sheetExpectation({ site: 0, found: [10, 10], check: [9, 11], base_check: 0.46 }, ["Left site", "Right site"]),
   "Left site, 9 of 11 later rounds, usually 46%");

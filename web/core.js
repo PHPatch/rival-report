@@ -112,7 +112,7 @@ export function sheetMarkerPositions(tells, zones) {
 
 export function advice(tell, sites) {
   const k = tell.found[0] + tell.check[0], n = tell.found[1] + tell.check[1];
-  const site = sites[tell.site].toLowerCase();
+  const site = sites[tell.site].toLowerCase().replace(/^[abc](?= site)/, (m) => m.toUpperCase());
   if (tell.status === "faded") return "Do not act on this: it stopped working in later matches.";
   if (tell.status === "new") return `Watch for it, but do not rotate on it yet: too few later rounds.`;
   const miss = n - k;

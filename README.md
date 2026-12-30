@@ -2,7 +2,10 @@
 
 First Tell shows VALORANT coaches which early utility gives away the site an attacking team is about to hit, and whether that habit held up in later matches.
 
-- **Report:** pick a team and map. See each habit, the rounds behind it, and how it did later. Pick Cloud9 to see what they give away themselves.
+**[Try the demo](DEMO_URL)** or [watch the video](VIDEO_URL). An entry in the Cloud9 x JetBrains hackathon, category 1.
+
+- **Tell sheet:** one page for the coach's folder. At most three habits: what you see, which site to expect, what to do. If nothing held up, it says so. Pick Cloud9 to see what they give away themselves.
+- **Report:** pick a team and map. See every habit, how it did later, and the latest rounds to watch.
 - **Live read:** tap what you have seen this round and watch the odds move.
 - **Drill:** watch the first 20 seconds of real rounds and call the site against the tool.
 - **Proof:** how often the read was right on matches it never learned from.
@@ -36,12 +39,18 @@ The page uses the real data when it is there and falls back to the labelled samp
 5. The live read is a small softmax regression per map. Each sighting adds a visible number of points.
 6. The backtest learns from the earlier 70% of rounds and is scored on the rest. One test shuffles the sites and requires the edge to vanish.
 
+7. The Tell sheet is stricter. A habit needs to be right in at least half of its later rounds and beat the usual rate there by 15 points. Small samples are pulled toward the usual rate before ranking.
+
 Grouping of spots uses positions from all matches, but never the result of a round.
 
-To show site letters instead of left and right, fill in `firsttell/site_letters.json`, for example `{"haven": ["A", "B", "C"]}`, left to right as attackers see the map.
+Site letters are in `firsttell/site_letters.json`, left to right as attackers see the map. Each was matched by comparing where the spike was planted with the site coordinates listed by [valorant-api.com](https://valorant-api.com). A map with no entry shows left and right.
+
+## Built with JetBrains Junie
+
+Junie CLI wrote the Tell sheet in eight prompts, one commit each. The prompts, what it caught and what it missed are in [AI_SHOWCASE.md](AI_SHOWCASE.md). The rest of the project was written with Claude.
 
 ## Data
 
-Match data is licensed for this hackathon only. It is never committed: `cache/` and `web/data/` are git-ignored, and a test checks this. Match data provided by GRID, © GRID eSports GmbH and Riot Games, Inc. Ability positions © 2026 Cloud9 Esports, Inc. This project is not endorsed by Riot Games, Cloud9, JetBrains or GRID.
+Match data is licensed for this hackathon only. It is never committed: `cache/` and `web/data/` are git-ignored, and a test checks this. The demo shows a few example rounds per habit and five drill rounds per map, about 1.3% of the rounds read. Match data provided by GRID, © GRID eSports GmbH and Riot Games, Inc. Ability positions © 2026 Cloud9 Esports, Inc. This project is not endorsed by Riot Games, Cloud9, JetBrains or GRID.
 
 The code is under the MIT licence.
