@@ -15,6 +15,7 @@ assert.equal(title("dark-cover"), "Dark Cover");
 assert.equal(pct(1, 0), 0);
 const t = { site: 0, found: [9, 10], check: [5, 6], status: "held" };
 assert.match(advice(t, ["Left site", "Right site"]), /Lean left .* 2 of 16/);
+assert.match(advice({ ...t, found: [10, 10], check: [9, 11] }, ["Left site", "Right site"], true), /2 of 11 later rounds/);
 assert.match(advice({ ...t, status: "faded" }, ["Left site", "Right site"]), /Do not act/);
 assert.equal(sheetExpectation({ site: 0, found: [10, 10], check: [9, 11], base: 0.46 }, ["Left site", "Right site"]),
   "Left site, 9 of 11 later rounds, usually 46%");

@@ -40,11 +40,13 @@ export function sheetExpectation(tell, sites) {
   return `${sites[tell.site]}, ${tell.check[0]} of ${tell.check[1]} later rounds, usually ${Math.round(tell.base * 100)}%`;
 }
 
-export function advice(tell, sites) {
-  const k = tell.found[0] + tell.check[0], n = tell.found[1] + tell.check[1];
+export function advice(tell, sites, laterOnly = false) {
+  const k = laterOnly ? tell.check[0] : tell.found[0] + tell.check[0];
+  const n = laterOnly ? tell.check[1] : tell.found[1] + tell.check[1];
   const site = sites[tell.site].toLowerCase();
   if (tell.status === "faded") return "Do not act on this: it stopped working in later matches.";
   if (tell.status === "new") return `Watch for it, but do not rotate on it yet: too few later rounds.`;
   const miss = n - k;
-  return `Lean ${site.replace(" site", "")} when you see it. ${miss ? `It was wrong in ${miss} of ${n} rounds, so keep one player home.` : `It has not been wrong yet in ${n} rounds, but keep one player home.`}`;
+  const count = `${laterOnly ? " later" : ""} rounds`;
+  return `Lean ${site.replace(" site", "")} when you see it. ${miss ? `It was wrong in ${miss} of ${n}${count}, so keep one player home.` : `It has not been wrong yet in ${n}${count}, but keep one player home.`}`;
 }

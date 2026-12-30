@@ -97,7 +97,7 @@ function tellSheet() {
       <div>
         <span><b>${i + 1}. If you see:</b> ${esc(title(x.ability))}${who(x.ability) ? ` (${esc(who(x.ability))})` : ""} in the ${esc(spot(x.zone))} before ${cutoff}.</span>
         <span><b>Expect:</b> ${esc(sheetExpectation(x, state.map.sites))}.</span>
-        <span><b>Do:</b> ${esc(advice(x, state.map.sites))}</span>
+        <span><b>Do:</b> ${esc(advice(x, state.map.sites, true))}</span>
       </div>
     </li>`).join("")}</ol></div>` : `<p class="sheet-empty">Nothing they do early is worth acting on. Hold your default.</p>`}`;
   $("#print").addEventListener("click", () => window.print());
