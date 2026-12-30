@@ -97,7 +97,7 @@ function tellSheet() {
       <div><dt>Matches</dt><dd>${num(t.matches)}</dd></div>
     </dl>
     <p class="lead">Up to three early habits that held up in later matches.</p>
-    ${tells.length ? `<div class="two">${board(markers, "Numbered spots match the habits below.")}<ol class="sheet">${tells.map((x, i) => `<li>
+    ${tells.length ? `<div class="two">${board(markers, "Numbered spots match the habits.")}<ol class="sheet">${tells.map((x, i) => `<li>
       <div>
         <span><b>${i + 1}. If you see:</b> ${esc(title(x.ability))}${who(x.ability) ? ` (${esc(who(x.ability))})` : ""} in the ${esc(sheetSpotLabel(x, tells, state.map.zones, i))} ${sheetWindow(state.index.window)}.</span>
         <span><b>Expect:</b> ${esc(sheetExpectation(x, state.map.sites))}.</span>

@@ -72,11 +72,12 @@ button.act:disabled{opacity:.45;cursor:default}
 .bars i.on{background:var(--s0)}
 footer{max-width:1240px;margin:0 auto;padding:0 24px 32px;font-size:13px;color:var(--soft)}
 @media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.board{position:static}main{padding:18px 14px}header{padding:12px 14px}}
+@media(max-width:600px){.sheet-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.sheet-meta>div:nth-child(3){grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .cues{padding-left:26px;margin:0 0 18px;columns:2;column-gap:32px}.cues li{break-inside:avoid;padding:3px 0}
 .proof th{background:none}
 
-@page{size:letter portrait;margin:.4in}
+@page{size:auto portrait;margin:.4in}
 @media print{
   :root{--ink:#000;--soft:#222;--line:#555;--board:#fff;--page:#fff;--s0:#000;--s1:#000;--s2:#000;--mid:#000;--good:#000;--bad:#000}
   html,body{background:#fff!important;color:#000!important}
@@ -89,13 +90,13 @@ footer{max-width:1240px;margin:0 auto;padding:0 24px 32px;font-size:13px;color:v
   .sheet-meta dt{font-size:7pt;color:#222}
   .sheet-meta dd{font-size:9pt}
   .lead{max-width:none;margin:0 0 8pt;color:#000;font-size:8pt}
-  .two{grid-template-columns:36% minmax(0,1fr);gap:.16in;align-items:start}
+  .two{grid-template-columns:minmax(0,1fr);gap:8pt;align-items:start}
   .board{position:static;background:#fff;border:1px solid #555;border-radius:0;padding:.04in}
   .board p{margin:3pt 4pt;font-size:7pt;color:#000}
-  .board svg{max-height:5.3in}
-  .sheet{max-width:none}
-  .sheet li{background:#fff;border:1px solid #555;border-radius:0;padding:6pt 8pt;margin:0 0 6pt;break-inside:avoid}
-  .sheet li b{font-size:10pt}
+  .board svg{width:100%;height:4.7in;max-height:4.7in;margin:0 auto}
+  .sheet{max-width:none;width:100%}
+  .sheet li{background:#fff;border:1px solid #555;border-radius:0;padding:6pt 8pt;margin:0 0 6pt;break-inside:avoid;font-size:13pt;line-height:1.2}
+  .sheet li b{font-size:13pt}
   .sheet li div>span{color:#000}
   .sheet li b span{font-size:8pt;color:#222}
   .sheet-empty{max-width:none;margin:8pt 0;font-size:13pt}
