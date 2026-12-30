@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  read, push, title, advice, pct, sheet, sheetExpectation, sheetDo,
+  read, push, title, advice, pct, sheet, sheetScore, startHere, sheetExpectation, sheetDo,
   sheetIsHome, sheetIntro, sheetIfLabel, sheetBreakAdvice, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions,
 } from "../web/core.js";
@@ -73,7 +73,8 @@ assert.equal(sheetBreakAdvice({ name: "Cloud9 Academy" }, [{}]),
   "Break the habit: show these, then go somewhere else at least once a half.");
 assert.equal(sheetBreakAdvice({ name: "Cloud9 Academy" }, []), "");
 assert.equal(sheetBreakAdvice({ name: "Other team" }, [{}]), "");
-assert.equal(sheetEmptyMessage({ name: "Cloud9 Academy" }), "Nothing we do early gives us away.");
+assert.equal(sheetEmptyMessage({ name: "Cloud9 Academy", matches: 12 }), "No clear habit found in 12 matches.");
+assert.equal(sheetEmptyMessage({ name: "Cloud9 Academy", matches: 1 }), "No clear habit found in 1 match.");
 assert.equal(sheetEmptyMessage({ name: "Other team" }), "Nothing they do early is worth acting on. Hold your default.");
 assert.equal(sheetTitle({ name: "Cloud9 Academy" }), "What we give away");
 assert.equal(sheetTitle({ name: "Other team" }), "Tell sheet");
@@ -85,4 +86,25 @@ assert.equal(sheetMarkerPositions(sameSpot, [{ at: [0.5, 0.5] }])[1].x,
 const sameNameZones = [{ name: "A Main", at: [0.2, 0.3] }, { name: "A Main", at: [0.7, 0.3] }];
 const sameNameTells = [habit("one", "held", 8, 10, 0.5, 0), habit("two", "held", 7, 10, 0.5, 1)];
 assert.equal(sheetSpotLabel(sameNameTells[1], sameNameTells, sameNameZones, 1), "A Main (spot 2 on the board)");
+
+const home = { id: "home", name: "Cloud9 Academy", tells: [habit("home-habit", "held", 7, 10, 0.5)] };
+const lower = { id: "lower", name: "Lower Team", tells: [habit("lower-habit", "held", 7, 10, 0.5)] };
+const stronger = { id: "stronger", name: "Stronger Team", tells: [habit("strong-habit", "held", 9, 10, 0.5)] };
+const empty = { id: "empty", name: "Empty Team", tells: [habit("faded", "faded", 10, 10)] };
+const mapOne = { map: "map-one", sites: ["Left site", "Right site"], teams: [lower, home] };
+const mapTwo = { map: "map-two", sites: ["A site", "B site"], teams: [empty, stronger] };
+const places = startHere([mapOne, mapTwo]);
+assert.deepEqual(places.map((x) => [x.map.map, x.teamId, x.teamName]), [
+  ["map-one", "home", "Cloud9 Academy"],
+  ["map-two", "stronger", "Stronger Team"],
+  ["map-one", "lower", "Lower Team"],
+]);
+assert.equal(places[0].habitCount, 1);
+assert.equal(places[0].firstHabit.ability, "home-habit");
+assert.equal(places[0].firstHabit, sheet(home)[0]);
+assert.equal(sheetScore(stronger.tells[0]), (9 + 4 * 0.5) / (10 + 4) - 0.5);
+assert.equal(startHere([{ map: mapOne, teams: [{ id: "many", name: "Many Habits", tells: [
+  habit("one", "held", 9, 10, 0.3), habit("two", "held", 8, 10, 0.3),
+  habit("three", "held", 7, 10, 0.3), habit("four", "held", 6, 10, 0.3),
+] }] }])[0].habitCount, 3);
 console.log("page logic ok");

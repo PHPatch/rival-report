@@ -39,6 +39,10 @@ svg text{font-family:inherit;fill:var(--ink)}
 .sheet li div>span{display:block;color:var(--soft)}
 .sheet li b span{font-size:14px;font-weight:400;color:var(--soft)}
 .sheet-empty{font-size:19px;font-weight:600;max-width:720px}
+.start-here{margin-top:24px;max-width:900px}
+.start-list{padding-left:22px;margin:0 0 12px}
+.start-list li{padding:5px 0}
+.start-list a{color:var(--ink);text-underline-offset:3px}
 .meter{position:relative;height:12px;background:#e4e8ec;border-radius:6px;margin:10px 0 6px}
 .meter i{position:absolute;inset:0 auto 0 0;border-radius:6px}
 .meter u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
@@ -100,6 +104,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 24px 32px;font-size:13px;color:v
   .sheet li div>span{color:#000}
   .sheet li b span{font-size:8pt;color:#222}
   .sheet-empty{max-width:none;margin:8pt 0;font-size:13pt}
+  .start-here{display:none!important}
   footer{flex:none;max-width:none;margin:auto 0 0;padding:6pt 0 0;border-top:1px solid #555;color:#000;font-size:6.5pt}
   footer a{display:none!important}
   .sheet-meta,.two,.board,footer{break-inside:avoid}

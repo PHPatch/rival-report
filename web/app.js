@@ -1,5 +1,5 @@
 import {
-  read, best, push, pct, title, advice, sheet, sheetExpectation, sheetDo,
+  read, best, push, pct, title, advice, sheet, startHere, sheetExpectation, sheetDo,
   sheetIsHome, sheetIntro, sheetIfLabel, sheetBreakAdvice, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions,
 } from "./core.js";
@@ -7,8 +7,10 @@ import {
 const $ = (s) => document.querySelector(s);
 const main = $("#main"), mapSel = $("#map"), teamSel = $("#team");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const state = { base: "data", index: null, map: null, team: null, open: 0, seen: [], zone: null, drill: null };
+const state = { base: "data", index: null, map: null, team: null, open: 0, seen: [], zone: null, drill: null, showAllStart: false };
 let ticker = 0;
+const loadedMaps = new Map(), mapLoads = new Map();
+let mapScanStarted = false, mapScanReady = false;
 
 const colour = (s) => (s === 0 ? "var(--s0)" : state.map.sites.length === 3 && s === 1 ? "var(--mid)" : "var(--s1)");
 const word = (s) => state.map.sites[s];
@@ -22,6 +24,30 @@ async function load(path) {
   const r = await fetch(path);
   if (!r.ok) throw new Error(path);
   return r.json();
+}
+
+function loadMap(id) {
+  if (loadedMaps.has(id)) return Promise.resolve(loadedMaps.get(id));
+  if (!mapLoads.has(id)) {
+    const request = load(`${state.base}/${id}.json`).then((map) => {
+      loadedMaps.set(id, map);
+      return map;
+    }).catch((err) => {
+      mapLoads.delete(id);
+      throw err;
+    });
+    mapLoads.set(id, request);
+  }
+  return mapLoads.get(id);
+}
+
+async function scanMaps(initialId) {
+  if (mapScanStarted) return;
+  mapScanStarted = true;
+  const otherIds = state.index.maps.map((item) => item.id).filter((id) => id !== initialId);
+  await Promise.allSettled(otherIds.map(loadMap));
+  mapScanReady = true;
+  if (page() === "sheet") draw();
 }
 
 /* ---------- board ---------- */
@@ -79,10 +105,26 @@ function report() {
   }));
 }
 
+function startHereSection(entries) {
+  const visible = state.showAllStart ? entries : entries.slice(0, 8);
+  const links = visible.map((entry) => {
+    const tell = entry.firstHabit;
+    const [right, rounds] = tell.check;
+    const summary = `${title(entry.map.map)}, ${entry.teamName}: ${title(tell.ability)} points to the ${entry.map.sites[tell.site].toLowerCase()}, ${right} of ${rounds} later rounds (usually ${Math.round((tell.base_check ?? 0) * 100)}%)`;
+    return `<li><a class="start-link" href="#sheet" data-map="${esc(entry.map.map)}" data-team="${esc(entry.teamId)}">${esc(summary)}</a></li>`;
+  }).join("");
+  return `<section class="start-here"><h3>Start here</h3>
+    ${mapScanReady ? entries.length ? `<ol class="start-list">${links}</ol>` : `<p class="quiet">No clear habits found across the available maps.</p>`
+      : `<p class="quiet">Looking through the other maps...</p>${entries.length ? `<ol class="start-list">${links}</ol>` : ""}`}
+    ${mapScanReady && entries.length > 8 && !state.showAllStart ? `<button class="act" id="show-all-start" type="button">Show all ${num(entries.length)}</button>` : ""}
+  </section>`;
+}
+
 function tellSheet() {
   const t = state.team;
   if (!t) return none();
   const tells = sheet(t);
+  const entries = startHere([...loadedMaps.values()]);
   const home = sheetIsHome(t);
   const breakAdvice = sheetBreakAdvice(t, tells);
   const sum = t.split.reduce((a, b) => a + b, 0);
@@ -91,14 +133,14 @@ function tellSheet() {
     return `<g aria-label="Habit ${mark.number}, ${esc(name)}"><circle cx="${mark.x}" cy="${mark.y}" r=".025" fill="${colour(tells[i].site)}" stroke="#fff" stroke-width=".004"/>
       <text x="${mark.x}" y="${mark.y + 0.008}" font-size=".025" font-weight="700" text-anchor="middle" style="fill:#fff">${mark.number}</text></g>`;
   }).join("");
-  main.innerHTML = `<div class="sheet-heading"><h2>${sheetTitle(t)}</h2><button class="act print-button" id="print" type="button">Print</button></div>
+  main.innerHTML = `<div class="sheet-heading"><h2 tabindex="-1">${sheetTitle(t)}</h2><button class="act print-button" id="print" type="button">Print</button></div>
     <dl class="sheet-meta">
       <div><dt>Team</dt><dd>${esc(t.name)}</dd></div>
       <div><dt>Map</dt><dd>${esc(title(state.map.map))}</dd></div>
       <div><dt>Dates</dt><dd>${day(t.from)}–${day(t.to)}</dd></div>
       <div><dt>Matches</dt><dd>${num(t.matches)}</dd></div>
     </dl>
-    <p class="lead">${esc(sheetIntro(state.index.window))}</p>
+    ${tells.length ? `<p class="lead">${esc(sheetIntro(state.index.window))}</p>` : ""}
     ${breakAdvice ? `<p class="lead">${esc(breakAdvice)}</p>` : ""}
     ${tells.length ? `<div class="two">${board(markers, "Numbered spots match the habits.")}<ol class="sheet">${tells.map((x, i) => `<li>
       <div>
@@ -108,9 +150,20 @@ function tellSheet() {
       </div>
     </li>`).join("")}</ol></div>` : `<p class="sheet-empty">${esc(sheetEmptyMessage(t))}</p>
       <div class="two">${board("", "Drawn only from where players have been.")}<section>
-        <h3>Where they plant, before you see anything</h3>${splitBar(t.split.map((v) => v / sum))}
-      </section></div>`}`;
+        <h3>${home ? "Where we plant" : "Where they plant, before you see anything"}</h3>${splitBar(t.split.map((v) => v / sum))}
+      </section></div>`}
+    ${startHereSection(entries)}`;
   $("#print").addEventListener("click", () => window.print());
+  $("#show-all-start")?.addEventListener("click", () => { state.showAllStart = true; tellSheet(); });
+  main.querySelectorAll(".start-link").forEach((link) => link.addEventListener("click", async (event) => {
+    event.preventDefault();
+    const mapId = link.dataset.map;
+    if (state.map.map === mapId) pickTeam(link.dataset.team);
+    else await pickMap(mapId, link.dataset.team);
+    draw();
+    scrollTo(0, 0);
+    main.querySelector("h2")?.focus({ preventScroll: true });
+  }));
 }
 
 const zoneRing = (z) => { const [x, y] = state.map.zones[z].at; return `<circle cx="${x}" cy="${y}" r=".062" fill="none" stroke="var(--ink)" stroke-width=".005" stroke-dasharray=".016 .01"/>`; };
@@ -262,17 +315,21 @@ function draw() {
 function pickTeam(id) {
   state.team = state.map.teams.find((t) => t.id === id) || state.map.teams.find((t) => t.name === "Cloud9")
     || [...state.map.teams].sort((a, b) => b.tells.length - a.tells.length)[0];
-  Object.assign(state, { open: 0, seen: [], zone: null });
+  Object.assign(state, { open: 0, seen: [], zone: null, showAllStart: false });
   teamSel.value = state.team?.id ?? "";
 }
 async function pickMap(id, team) {
-  state.map = await load(`${state.base}/${id}.json`);
+  state.map = await loadMap(id);
   state.drill = null;
   mapSel.value = id;
   teamSel.innerHTML = state.map.teams.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
   pickTeam(team);
 }
-mapSel.addEventListener("change", async () => { await pickMap(mapSel.value, state.team?.id); draw(); });
+mapSel.addEventListener("change", async () => {
+  const current = state.map?.map;
+  try { await pickMap(mapSel.value, state.team?.id); draw(); }
+  catch { mapSel.value = current; }
+});
 teamSel.addEventListener("change", () => { pickTeam(teamSel.value); draw(); });
 addEventListener("hashchange", () => { draw(); scrollTo(0, 0); });
 addEventListener("keydown", (e) => { if (page() === "drill" && /^[1-3]$/.test(e.key)) call(+e.key - 1); });
@@ -283,10 +340,12 @@ try {
   const ids = state.index.maps.map((m) => m.id);
   mapSel.innerHTML = ids.map((m) => `<option value="${m}">${title(m)}</option>`).join("");
   const q = new URLSearchParams(location.search);
-  await pickMap(ids.includes(q.get("map")) ? q.get("map") : ids.includes("lotus") ? "lotus" : ids[0], q.get("team"));
+  const initialId = ids.includes(q.get("map")) ? q.get("map") : ids.includes("lotus") ? "lotus" : ids[0];
+  await pickMap(initialId, q.get("team"));
   $("#foot").textContent = state.index.sample ? "First Tell by PHPatch. Showing invented sample data."
     : "First Tell by PHPatch. Match data provided by GRID, © GRID eSports GmbH and Riot Games, Inc. Ability positions © 2026 Cloud9 Esports, Inc. Not endorsed by Riot Games, Cloud9, JetBrains or GRID. VALORANT is a trademark of Riot Games, Inc.";
   draw();
+  void scanMaps(initialId);
 } catch (err) {
   main.innerHTML = `<h2>The data files did not load</h2><p>Run <code>python -m firsttell.build --sample</code>, then serve the <code>web</code> folder.</p>`;
   console.error(err);

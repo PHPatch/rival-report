@@ -24,6 +24,13 @@ export const pct = (k, n) => (n ? Math.round((100 * k) / n) : 0);
 export const title = (slug) =>
   slug === "fight" ? "First fight" : slug.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
 
+/** Cautious improvement over the team's usual site share in later matches. */
+export function sheetScore(tell) {
+  const [right, rounds] = tell.check;
+  const base = tell.base_check ?? 0;
+  return (right + 4 * base) / (rounds + 4) - base;
+}
+
 /** The three held habits with the strongest cautious later-match record. */
 export function sheet(team) {
   return (team?.tells ?? [])
@@ -32,15 +39,23 @@ export function sheet(team) {
       const base = tell.base_check ?? 0;
       return tell.status === "held" && rounds > 0 && right / rounds >= 0.5 && right / rounds - base >= 0.15;
     })
-    .sort((a, b) => {
-      const score = (tell) => {
-        const [right, rounds] = tell.check;
-        const base = tell.base_check ?? 0;
-        return (right + 4 * base) / (rounds + 4) - base;
-      };
-      return score(b) - score(a) || b.check[1] - a.check[1];
-    })
+    .sort((a, b) => sheetScore(b) - sheetScore(a) || b.check[1] - a.check[1])
     .slice(0, 3);
+}
+
+export function startHere(maps) {
+  return maps.flatMap((map) => map.teams.flatMap((team) => {
+    const habits = sheet(team);
+    return habits.length ? [{
+      map,
+      teamId: team.id,
+      teamName: team.name,
+      habitCount: habits.length,
+      firstHabit: habits[0],
+    }] : [];
+  })).sort((a, b) => Number(sheetIsHome({ name: b.teamName })) - Number(sheetIsHome({ name: a.teamName }))
+    || sheetScore(b.firstHabit) - sheetScore(a.firstHabit)
+    || b.firstHabit.check[1] - a.firstHabit.check[1]);
 }
 
 export function sheetExpectation(tell, sites) {
@@ -66,9 +81,12 @@ export const sheetIfLabel = (team) => sheetIsHome(team) ? "If we show:" : "If yo
 export const sheetBreakAdvice = (team, tells) => sheetIsHome(team) && tells.length
   ? "Break the habit: show these, then go somewhere else at least once a half."
   : "";
-export const sheetEmptyMessage = (team) => sheetIsHome(team)
-  ? "Nothing we do early gives us away."
-  : "Nothing they do early is worth acting on. Hold your default.";
+export const sheetEmptyMessage = (team) => {
+  const matches = team?.matches ?? 0;
+  return sheetIsHome(team)
+    ? `No clear habit found in ${matches} ${matches === 1 ? "match" : "matches"}.`
+    : "Nothing they do early is worth acting on. Hold your default.";
+};
 export const sheetTitle = (team) => sheetIsHome(team) ? "What we give away" : "Tell sheet";
 
 const cleanSpotName = (name) => name.replace(/ \(\d+\)$/, "");
