@@ -1,0 +1,1 @@
+Make the Tell sheet print on one page, black and white, for a coach's folder. Hide the header, footer links and pickers. Add the team, map, dates and number of matches at the top, and the data credit at the bottom. Add a Print button. Run the tests with `.venv/bin/python -m pytest -q` (it also runs tests/core.test.mjs). Don't commit; I review and commit.

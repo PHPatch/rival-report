@@ -1,0 +1,1 @@
+Run all tests. Then review your own changes as a skeptical coach: find any number on the Tell sheet that could mislead, and fix it. Run the tests with `.venv/bin/python -m pytest -q` (it also runs tests/core.test.mjs). Don't commit; I review and commit.
