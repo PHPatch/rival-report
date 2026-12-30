@@ -1,7 +1,7 @@
 import {
   read, best, push, pct, title, advice, sheet, startHere, sheetExpectation, sheetDo,
   sheetIsHome, sheetIntro, sheetIfLabel, sheetBreakAdvice, sheetEmptyMessage,
-  sheetTitle, sheetSpotLabel, sheetMarkerPositions,
+  sheetTitle, sheetSpotLabel, sheetMarkerPositions, outline,
 } from "./core.js";
 
 const $ = (s) => document.querySelector(s);
@@ -53,9 +53,8 @@ async function scanMaps(initialId) {
 /* ---------- board ---------- */
 function board(inside = "", note = "") {
   const m = state.map, s = 1 / m.grid;
-  const fill = ["#edf0f2", "#e0e5e9", "#ced6dc", "#b9c4cd"];
-  const floor = fill.map((c, i) => `<path fill="${c}" d="${m.sketch.filter((q) => q[2] === i + 1)
-    .map(([x, y]) => `M${(x * s).toFixed(4)} ${(y * s).toFixed(4)}h${s.toFixed(4)}v${s.toFixed(4)}h-${s.toFixed(4)}z`).join("")}"/>`).join("");
+  m.floor ??= [outline(m.sketch, m.grid), outline(m.sketch, m.grid, 3, 1.4, 40)];
+  const floor = `<path d="${m.floor[0]}" fill="var(--floor)" fill-rule="evenodd" stroke="var(--wall)" stroke-width=".0045" stroke-linejoin="round"/><path d="${m.floor[1]}" fill="var(--busy)" fill-rule="evenodd"/>`;
   const sites = m.site_at.map(([x, y], i) => {
     const w = 0.145;
     const cx = Math.min(1 - w / 2, Math.max(w / 2, x));
@@ -66,7 +65,7 @@ function board(inside = "", note = "") {
   const [sx, sy] = m.start_at;
   const ys = m.sketch.map((q) => q[1] * s), top = Math.min(...ys, ...m.site_at.map((q) => q[1] - 0.06)) - 0.03, tall = Math.max(...ys, sy + 0.03) + 0.05 - top;
   return `<div class="board"><svg viewBox="0 ${top} 1 ${tall}" role="img" aria-label="Sketch of ${esc(m.map)} from the attackers' side">
-    ${floor}<text x="${sx}" y="${sy + 0.05}" font-size=".026" text-anchor="middle">Attackers start</text>
+    ${floor}<text x="${sx}" y="${sy + 0.05}" font-size=".026" font-weight="600" text-anchor="middle" style="paint-order:stroke;stroke:#fff;stroke-width:.012px;stroke-linejoin:round">Attackers start</text>
     ${sites}${inside}</svg><p>${note}</p></div>`;
 }
 

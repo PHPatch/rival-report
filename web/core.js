@@ -118,3 +118,71 @@ export function advice(tell, sites) {
   const miss = n - k;
   return `Lean ${site.replace(" site", "")} when you see it. ${miss ? `It was wrong in ${miss} of ${n} rounds, so keep one player home.` : `It has not been wrong yet in ${n} rounds, but keep one player home.`}`;
 }
+
+/**
+ * Smooth outlines around the squares where players have been, as one SVG path.
+ * The squares are blurred a little, traced where the blur crosses one half, and
+ * the corners are rounded. Specks smaller than `least` squares are left out.
+ */
+export function outline(cells, grid, level = 1, blur = 1, least = 24) {
+  const w = grid + 6, at = (x, y) => y * w + x;
+  let f = new Float64Array(w * w);
+  for (const [x, y, l] of cells) if (l >= level) f[at(x + 3, y + 3)] = 1;
+  const reach = Math.ceil(blur * 2.5), k = [];
+  for (let i = -reach; i <= reach; i++) k.push(Math.exp(-(i * i) / (2 * blur * blur)));
+  const all = k.reduce((a, b) => a + b, 0);
+  for (const step of [1, w]) {
+    const g = new Float64Array(w * w);
+    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
+      let sum = 0;
+      for (let i = -reach; i <= reach; i++) {
+        const px = step === 1 ? x + i : x, py = step === 1 ? y : y + i;
+        if (px >= 0 && py >= 0 && px < w && py < w) sum += f[at(px, py)] * k[i + reach];
+      }
+      g[at(x, y)] = sum / all;
+    }
+    f = g;
+  }
+  // Marching squares. Each crossing is keyed by its grid edge, so pieces join exactly.
+  const point = new Map(), next = new Map();
+  const cross = (x0, y0, x1, y1) => {
+    const [a, b, c, d] = x0 < x1 || y0 < y1 ? [x0, y0, x1, y1] : [x1, y1, x0, y0];
+    const key = `${a},${b},${c},${d}`;
+    if (!point.has(key)) {
+      const p = f[at(a, b)], q = f[at(c, d)], t = (0.5 - p) / (q - p);
+      point.set(key, [a + t * (c - a), b + t * (d - b)]);
+    }
+    return key;
+  };
+  for (let y = 0; y < w - 1; y++) for (let x = 0; x < w - 1; x++) {
+    const corner = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]];
+    const on = corner.map(([a, b]) => f[at(a, b)] >= 0.5);
+    const out = [], into = [];
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4;
+      if (on[i] !== on[j]) (on[i] ? out : into).push(cross(...corner[i], ...corner[j]));
+    }
+    // Going round the square, an exit joins the entry before it, which keeps the floor on one side.
+    if (out.length === 1) next.set(out[0], into[0]);
+    else if (out.length === 2) {
+      const order = on[0] ? [1, 0] : [0, 1];
+      next.set(out[0], into[order[0]]); next.set(out[1], into[order[1]]);
+    }
+  }
+  const loops = [];
+  while (next.size) {
+    const loop = [];
+    let key = next.keys().next().value;
+    while (next.has(key)) { loop.push(point.get(key)); const to = next.get(key); next.delete(key); key = to; }
+    const area = Math.abs(loop.reduce((a, [x, y], i) => { const [u, v] = loop[(i + 1) % loop.length]; return a + x * v - u * y; }, 0)) / 2;
+    if (area >= least) loops.push(loop);
+  }
+  const n = (v) => ((v - 2.5) / grid).toFixed(4);
+  return loops.map((loop) => {
+    let q = loop;
+    for (let i = 0; i < 2; i++) q = q.map(([x, y], j) => { const [a, b] = q[(j + 1) % q.length], [c, d] = q[(j + q.length - 1) % q.length]; return [(2 * x + a + c) / 4, (2 * y + b + d) / 4]; });
+    q = q.filter((_, i) => i % 2 === 0);
+    const mid = (a, b) => `${n((a[0] + b[0]) / 2)} ${n((a[1] + b[1]) / 2)}`;
+    return `M${mid(q.at(-1), q[0])}${q.map((a, i) => `Q${n(a[0])} ${n(a[1])} ${mid(a, q[(i + 1) % q.length])}`).join("")}Z`;
+  }).join("");
+}

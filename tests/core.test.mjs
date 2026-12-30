@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   read, push, title, advice, pct, sheet, sheetScore, startHere, sheetExpectation, sheetDo,
   sheetIsHome, sheetIntro, sheetIfLabel, sheetBreakAdvice, sheetEmptyMessage,
-  sheetTitle, sheetSpotLabel, sheetMarkerPositions,
+  sheetTitle, sheetSpotLabel, sheetMarkerPositions, outline,
 } from "../web/core.js";
 
 const m = JSON.parse(readFileSync(process.argv[2]));
@@ -108,4 +108,14 @@ assert.equal(startHere([{ map: mapOne, teams: [{ id: "many", name: "Many Habits"
   habit("one", "held", 9, 10, 0.3), habit("two", "held", 8, 10, 0.3),
   habit("three", "held", 7, 10, 0.3), habit("four", "held", 6, 10, 0.3),
 ] }] }])[0].habitCount, 3);
+
+// The map outline: a square room with a pillar is two closed loops, a speck is none, and nothing strays outside.
+const room = [];
+for (let x = 10; x < 40; x++) for (let y = 10; y < 40; y++) if (x < 20 || x > 29 || y < 20 || y > 29) room.push([x, y, 1]);
+const path = outline([...room, [60, 60, 1]], 96);
+assert.equal(path.split("M").length - 1, 2);
+assert.equal(path.split("Z").length - 1, 2);
+assert.ok(path.match(/[\d.]+/g).every((v) => v > 9 / 96 && v < 41 / 96));
+assert.equal(outline([[5, 5, 1]], 96), "");
+assert.equal(outline(room, 96, 3), "");
 console.log("page logic ok");
