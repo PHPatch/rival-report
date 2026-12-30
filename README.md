@@ -2,7 +2,7 @@
 
 First Tell shows VALORANT coaches which early utility gives away the site an attacking team is about to hit, and whether that habit held up in later matches.
 
-**[Try the demo](DEMO_URL)** or [watch the video](VIDEO_URL). An entry in the Cloud9 x JetBrains hackathon, category 1.
+**[Try the demo](https://first-tell.amplify.app)** or [watch the video](VIDEO_URL). An entry in the Cloud9 x JetBrains hackathon, category 1.
 
 - **Tell sheet:** one page for the coach's folder. At most three habits: what you see, which site to expect, what to do. If nothing held up, it says so. Pick Cloud9 to see what they give away themselves.
 - **Report:** pick a team and map. See every habit, how it did later, and the latest rounds to watch.
@@ -38,7 +38,6 @@ The page uses the real data when it is there and falls back to the labelled samp
 4. A habit must show up in at least 6 rounds of a team's earlier matches and beat that team's usual split. It is then checked on the team's later matches, and the page says if it faded.
 5. The live read is a small softmax regression per map. Each sighting adds a visible number of points.
 6. The backtest learns from the earlier 70% of rounds and is scored on the rest. One test shuffles the sites and requires the edge to vanish.
-
 7. The Tell sheet is stricter. A habit needs to be right in at least half of its later rounds and beat the usual rate there by 15 points. Small samples are pulled toward the usual rate before ranking.
 
 Grouping of spots uses positions from all matches, but never the result of a round.

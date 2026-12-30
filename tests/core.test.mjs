@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  read, push, title, advice, pct, sheet, sheetScore, startHere, sheetExpectation, sheetDo,
+  read, push, title, advice, pct, sheet, ownHabits, sheetScore, startHere, sheetExpectation, sheetDo,
   sheetIsHome, sheetIntro, sheetIfLabel, sheetBreakAdvice, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions, outline,
 } from "../web/core.js";
@@ -119,4 +119,8 @@ assert.equal(path.split("Z").length - 1, 2);
 assert.ok(path.match(/[\d.]+/g).every((v) => v > 9 / 96 && v < 41 / 96));
 assert.equal(outline([[5, 5, 1]], 96), "");
 assert.equal(outline(room, 96, 3), "");
+// The live read names the team's own habit, and only once it has been seen in the right spot.
+const own = { tells: [{ ...habit("smoke", "held", 9, 10, 0.3), zone: 4 }] };
+assert.equal(ownHabits(own, ["smoke@4", "flash@1"]).length, 1);
+assert.equal(ownHabits(own, ["smoke@5"]).length, 0);
 console.log("page logic ok");

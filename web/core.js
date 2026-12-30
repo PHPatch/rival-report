@@ -186,3 +186,6 @@ export function outline(cells, grid, level = 1, blur = 1, least = 24) {
     return `M${mid(q.at(-1), q[0])}${q.map((a, i) => `Q${n(a[0])} ${n(a[1])} ${mid(a, q[(i + 1) % q.length])}`).join("")}Z`;
   }).join("");
 }
+
+/** The team's own Tell sheet habits among the things seen so far this round. */
+export const ownHabits = (team, seen) => sheet(team).filter((x) => seen.includes(`${x.ability}@${x.zone}`));

@@ -60,6 +60,7 @@ button.act:disabled{opacity:.45;cursor:default}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
 .chips button{font:inherit;font-size:15px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
 .chips button:hover{border-color:var(--ink)}
+.own{background:var(--board);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:14px 0}
 .seen{list-style:none;padding:0;margin:0 0 18px}
 .seen li{display:flex;gap:12px;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
 .seen button{font:inherit;border:0;background:none;text-decoration:underline;cursor:pointer;color:var(--soft)}

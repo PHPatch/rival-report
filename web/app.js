@@ -1,5 +1,5 @@
 import {
-  read, best, push, pct, title, advice, sheet, startHere, sheetExpectation, sheetDo,
+  read, best, push, pct, title, advice, sheet, ownHabits, startHere, sheetExpectation, sheetDo,
   sheetIsHome, sheetIntro, sheetIfLabel, sheetBreakAdvice, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions, outline,
 } from "./core.js";
@@ -195,6 +195,7 @@ function live() {
     <p class="lead">Tap a spot on the board, then what you saw there. ${esc(t.name)}, first ${state.index.window} seconds of the round.</p>
     <div class="two">${board(dots, "Every circle is a spot attackers use early.")}<section>${splitBar(p)}
       ${z === null ? "" : `<h3>Seen in the ${spot(z)}</h3><div class="chips">${at(z).filter((f) => !state.seen.includes(f)).map((f) => `<button data-f="${f}">${title(f.split("@")[0])}</button>`).join("") || `<span class="quiet">Everything here is already added.</span>`}</div>`}
+      ${ownHabits(t, state.seen).map((x) => `<p class="own"><b>On the Tell sheet:</b> ${title(x.ability)} here pointed to ${word(x.site)} in ${x.check[0]} of ${x.check[1]} later rounds.${x.site === s ? "" : ` The bar leans ${word(s)} because it learns from every team on this map. This habit is ${esc(t.name)}'s own.`}</p>`).join("")}
       <h3>So far this round</h3>
       ${state.seen.length ? `<ul class="seen">${state.seen.map((f) => { const [a, i] = f.split("@"), d = push(m.model, t.prior, state.seen, f).points; return `<li><span>${title(a)}, ${spot(i)}<br><span class="quiet">${d === 0 ? "No real change" : `${d > 0 ? "Adds" : "Takes away"} ${Math.abs(d)} ${Math.abs(d) === 1 ? "point" : "points"}`}</span></span><button data-x="${f}">Remove</button></li>`; }).join("")}</ul><button class="act" id="clear">Next round</button>` : `<p class="quiet">Nothing yet. The bar shows where they usually plant.</p>`}
     </section></div>`;
