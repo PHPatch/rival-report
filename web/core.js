@@ -24,6 +24,18 @@ export const pct = (k, n) => (n ? Math.round((100 * k) / n) : 0);
 export const title = (slug) =>
   slug === "fight" ? "First fight" : slug.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
 
+/** The three held habits with the strongest later-match record. */
+export function sheet(team) {
+  return (team?.tells ?? [])
+    .filter((tell) => tell.status === "held")
+    .sort((a, b) => {
+      const aRate = a.check[1] ? a.check[0] / a.check[1] : 0;
+      const bRate = b.check[1] ? b.check[0] / b.check[1] : 0;
+      return bRate - aRate || b.check[1] - a.check[1];
+    })
+    .slice(0, 3);
+}
+
 export function advice(tell, sites) {
   const k = tell.found[0] + tell.check[0], n = tell.found[1] + tell.check[1];
   const site = sites[tell.site].toLowerCase();

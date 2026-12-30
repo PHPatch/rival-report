@@ -1,4 +1,4 @@
-import { read, best, push, pct, title, advice } from "./core.js";
+import { read, best, push, pct, title, advice, sheet } from "./core.js";
 
 const $ = (s) => document.querySelector(s);
 const main = $("#main"), mapSel = $("#map"), teamSel = $("#team");
@@ -73,6 +73,19 @@ function report() {
     scrollTo(0, y);
     main.querySelector(`.tell[data-i="${i}"]`)?.focus({ preventScroll: true });
   }));
+}
+
+function tellSheet() {
+  const t = state.team;
+  if (!t) return none();
+  const tells = sheet(t);
+  main.innerHTML = `<h2>Tell sheet</h2>
+    <p class="lead">${esc(t.name)} on ${title(state.map.map)}. Up to three early habits that held up in later matches.</p>
+    ${tells.length ? `<ol class="sheet">${tells.map((x) => `<li>
+      <div><b>${title(x.ability)}${who(x.ability) ? ` <span>(${esc(who(x.ability))})</span>` : ""}</b>
+        <span>At ${esc(spot(x.zone))}; lean ${esc(word(x.site))}.</span></div>
+      <strong>${x.check[0]} of ${x.check[1]} later rounds (${pct(...x.check)}%)</strong>
+    </li>`).join("")}</ol>` : `<p class="sheet-empty">Nothing they do early is worth acting on. Hold your default.</p>`}`;
 }
 
 const zoneRing = (z) => { const [x, y] = state.map.zones[z].at; return `<circle cx="${x}" cy="${y}" r=".062" fill="none" stroke="var(--ink)" stroke-width=".005" stroke-dasharray=".016 .01"/>`; };
@@ -210,8 +223,8 @@ function proof() {
 const none = () => { main.innerHTML = `<h2>No team has enough rounds on this map</h2>`; };
 
 /* ---------- shell ---------- */
-const PAGES = { report, live, drill, proof };
-const page = () => PAGES[location.hash.slice(1).split("/")[0]] ? location.hash.slice(1).split("/")[0] : "report";
+const PAGES = { sheet: tellSheet, report, live, drill, proof };
+const page = () => PAGES[location.hash.slice(1).split("/")[0]] ? location.hash.slice(1).split("/")[0] : "sheet";
 function draw() {
   clearInterval(ticker);
   if (state.drill && state.drill.call === null) Object.assign(state.drill, { running: false, t: 0 });
