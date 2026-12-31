@@ -97,12 +97,19 @@ def test_build_writes_setup_spots_heat_and_proof(tmp_path):
     assert {t["id"] for t in setup_map["teams"]} == {t["id"] for t in main_map["teams"]}
     assert {t["id"]: t["name"] for t in setup_map["teams"]} == {
         t["id"]: t["name"] for t in main_map["teams"]}
+    assert all(t["last_match_date"] for t in main_map["teams"])
+    assert all(t["last_match"]["agents"] for t in main_map["teams"])
     for team in setup_map["teams"]:
         heat = team["heat"]
         assert heat["grid"] == 24
         assert all(len(row) == 6 and 0 <= row[2] < 24 and 0 <= row[3] < 24
                    for row in heat["rows"])
+        assert all(len(row) == 4 and 0 <= row[0] < 24 and 0 <= row[1] < 24
+                   for row in heat["all_rows"])
+        assert len(heat["agent_rows"]) == len(heat["agents"])
+        assert len(heat["ability_rows"]) == len(heat["abilities"])
         assert team["last_match"].keys() == {"attack", "defense"}
+        assert team["last_match_date"]
         assert set(team["cover"]) == set(main_map["sites"])
     assert set(index["proof"]["setups_test"]) == {
         "setups", "rounds", "repeated", "expected", "gone"}

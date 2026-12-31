@@ -3,14 +3,16 @@ import {
   sheetIsHome, sheetIntro, sheetIfLabel, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions, sheetIsOld, outline,
   possessive, shortName, calibrationSummary, finalTestSummary, finalTestDetails, hiddenNote, openingSheet, defaultSheetMap, liveOptions,
+  setupHeat, setupAbilities, setupStats, setupCoverSummary, setupTitle, setupAgentCheck, gadgetName, setupSpotName, busiestSetupSpots,
 } from "./core.js";
 
 const $ = (s) => document.querySelector(s);
 const main = $("#main"), mapSel = $("#map"), teamSel = $("#team");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const state = { base: "data", index: null, map: null, team: null, open: 0, seen: [], zone: null, drill: null, showAllStart: false, showAllFeatures: false, mapScanFailed: false };
+const state = { base: "data", index: null, map: null, team: null, open: 0, seen: [], zone: null, drill: null, showAllStart: false, showAllFeatures: false, mapScanFailed: false, setupAgent: "", setupAbility: "", setupRecent: false };
 let ticker = 0;
 const loadedMaps = new Map(), mapLoads = new Map();
+const loadedSetupsMaps = new Map(), setupMapLoads = new Map();
 let mapScanStarted = false, mapScanReady = false;
 
 const colour = (s) => (s === 0 ? "var(--s0)" : state.map.sites.length === 3 && s === 1 ? "var(--mid)" : "var(--s1)");
@@ -53,6 +55,21 @@ function loadMap(id) {
   return mapLoads.get(id);
 }
 
+function loadSetupsMap(id) {
+  if (loadedSetupsMaps.has(id)) return Promise.resolve(loadedSetupsMaps.get(id));
+  if (!setupMapLoads.has(id)) {
+    const request = load(`${state.base}/setups-${id}.json`).then((map) => {
+      loadedSetupsMaps.set(id, map);
+      return map;
+    }).catch((err) => {
+      setupMapLoads.delete(id);
+      throw err;
+    });
+    setupMapLoads.set(id, request);
+  }
+  return setupMapLoads.get(id);
+}
+
 async function scanMaps(initialId) {
   if (mapScanStarted) return;
   mapScanStarted = true;
@@ -64,7 +81,7 @@ async function scanMaps(initialId) {
 }
 
 /* ---------- board ---------- */
-function board(inside = "", note = "", interactive = false) {
+function board(inside = "", note = "", interactive = false, siteLabelsOnTop = false) {
   const m = state.map, s = 1 / m.grid;
   m.floor ??= [outline(m.sketch, m.grid), outline(m.sketch, m.grid, 3, 1.4, 40)];
   const floor = `<path d="${m.floor[0]}" fill="var(--floor)" fill-rule="evenodd" stroke="var(--wall)" stroke-width=".0045" stroke-linejoin="round"/><path d="${m.floor[1]}" fill="var(--busy)" fill-rule="evenodd"/>`;
@@ -77,9 +94,12 @@ function board(inside = "", note = "", interactive = false) {
   }).join("");
   const [sx, sy] = m.start_at;
   const ys = m.sketch.map((q) => q[1] * s), top = Math.min(...ys, ...m.site_at.map((q) => q[1] - 0.06)) - 0.03, tall = Math.max(...ys, sy + 0.03) + 0.05 - top;
+  const topSites = siteLabelsOnTop ? sites.replaceAll("<rect", `<rect pointer-events="none"`).replaceAll("<text", `<text pointer-events="none"`) : sites;
+  const contents = interactive ? inside + sites.replaceAll("<rect", `<rect pointer-events="none"`).replaceAll("<text", `<text pointer-events="none"`)
+    : siteLabelsOnTop ? inside + topSites : sites + inside;
   return `<div class="board"><svg viewBox="0 ${top} 1 ${tall}" role="${interactive ? "group" : "img"}" aria-label="Sketch of ${esc(m.map)} from the attackers' side">
     ${floor}<text x="${sx}" y="${sy + 0.05}" font-size=".026" font-weight="600" text-anchor="middle" style="paint-order:stroke;stroke:#fff;stroke-width:.012px;stroke-linejoin:round">Attackers start</text>
-    ${interactive ? inside + sites.replaceAll("<rect", `<rect pointer-events="none"`).replaceAll("<text", `<text pointer-events="none"`) : sites + inside}</svg><p>${note}</p></div>`;
+    ${contents}</svg><p>${note}</p></div>`;
 }
 
 const splitBar = (p) => `<div class="split" role="img" aria-label="${p.map((v, i) => `${word(i)} ${Math.round(v * 100)}%`).join(", ")}">${p
@@ -153,6 +173,7 @@ function tellSheet() {
     ${tells.length ? `<div class="two">${board(markers, "The numbers show where each habit happens.")}<ol class="sheet">${tells.map((x, i) => `<li>
       <div>
         <span><b>${i + 1}. ${sheetIfLabel(t)}</b> ${esc(title(x.ability))}${who(x.ability) ? ` (${esc(who(x.ability))})` : ""} in the ${esc(sheetSpotLabel(x, tells, state.map.zones, i))}.</span>
+        <span class="agent-check">${esc(setupAgentCheck(t, x.ability, state.map.abilities))}</span>
         ${whatIfBox(x, home)}
       </div>
     </li>`).join("")}</ol></div>` : `<p class="sheet-empty">${esc(sheetEmptyMessage(t))}</p>
@@ -189,11 +210,110 @@ function card(x, i, team) {
   return `<button class="tell" data-i="${i}" aria-expanded="${open}">
     <span class="top"><b>${esc(title(x.ability))}${who(x.ability) ? ` <span style="font-weight:400">(${esc(who(x.ability))})</span>` : ""}</b><span class="tag ${x.status}">${STATUS[x.status]}</span></span>
     <span class="where">${esc(spot(x.zone))}. ${x.kind === "team" ? "This team's own habit" : x.league[1] < 20 ? "Few other teams use it here" : "Other teams show it too"}.</span>
+    <span class="agent-check">${esc(setupAgentCheck(team, x.ability, state.map.abilities))}</span>
     <span class="report-summary" style="margin-top:8px"><b style="color:${colour(x.site)}">${esc(summary)}</b></span>
     <span class="meter" style="display:block"><i style="width:${pct(k, n)}%;background:${colour(x.site)}"></i><u style="left:${Math.round(x.base * 100)}%"></u></span>
     <span class="facts">${esc(later)}</span>
   </button>${open ? `<div class="more">${whatIfBox(x, sheetIsHome(team))}${x.evidence.length ? `<h3>Latest rounds to watch</h3><div class="scroll" tabindex="0" role="region" aria-label="Latest habit rounds"><table><thead><tr><th>Date</th><th>Against</th><th>Round</th><th>Seen at</th><th>Planted</th></tr></thead><tbody>
     ${x.evidence.map((r) => `<tr><td>${day(r[0])}</td><td>${esc(r[1])}</td><td>${r[2]}</td><td>${r[3]} s</td><td style="color:${colour(r[4])};font-weight:600">${word(r[4])}</td></tr>`).join("")}</tbody></table></div>` : ""}</div>` : ""}`;
+}
+
+/* ---------- setups ---------- */
+function setupCard(setup, i, team) {
+  const stats = setupStats(setup), agent = title(setup.agent);
+  const home = sheetIsHome(team);
+  const subject = home ? "We" : "They";
+  const play = home ? "we" : "they";
+  return `<article class="tell setup-card">
+    <h3>${i + 1}. ${esc(gadgetName(setup.ability))} (${esc(agent)}) in the ${esc(setupSpotName(setup.spot))}</h3>
+    <p>${subject} set this in ${num(stats.count)} of ${num(stats.rounds)} rounds when ${play} play ${esc(agent)} (${stats.percent}%). Other teams: ${stats.otherPercent}%.</p>
+    <p>Later matches: ${num(stats.laterCount)} of ${num(stats.laterRounds)}.</p>
+    <p>${esc(setupAgentCheck(team, setup.agent, state.map.abilities, "setup"))}</p>
+    <p>${home ? "Move it at least once a half." : "Before you go there: clear it first, or go where they place less."}</p>
+  </article>`;
+}
+
+function setups() {
+  const id = state.map.map, data = loadedSetupsMaps.get(id);
+  if (!data) {
+    main.innerHTML = `<h2>Setups</h2><p class="quiet">Loading setups for ${esc(title(id))}…</p>`;
+    loadSetupsMap(id).then(() => {
+      if (page() === "setups" && state.map.map === id) setups();
+    }).catch(() => {
+      if (page() === "setups" && state.map.map === id) {
+        main.innerHTML = `<h2>Setups</h2><p class="load-error" role="alert">Setups could not be loaded for this map.</p>`;
+      }
+    });
+    return;
+  }
+  const team = data.teams.find((item) => item.id === state.team?.id);
+  if (!team) {
+    main.innerHTML = `<h2>Setups</h2><p>No team has enough defense rounds on this map.</p>`;
+    return;
+  }
+  const agents = team.heat.agents;
+  if (state.setupAgent && !agents.includes(state.setupAgent)) state.setupAgent = "";
+  const abilities = setupAbilities(team.heat, state.setupAgent);
+  if (state.setupAbility && !abilities.includes(state.setupAbility)) state.setupAbility = "";
+  const cards = team.setups.filter((setup) => (!state.setupAgent || setup.agent === state.setupAgent)
+    && (!state.setupAbility || setup.ability === state.setupAbility)).slice(0, 3);
+  const cells = setupHeat(team.heat, state.setupAgent, state.setupAbility, state.setupRecent);
+  const max = cells[0]?.count ?? 0, min = cells.at(-1)?.count ?? 0;
+  const heat = cells.map(({ x, y, count }) => {
+    const opacity = max === min ? 0.9 : 0.18 + 0.72 * (count - min) / (max - min);
+    const size = 1 / team.heat.grid;
+    return `<rect class="heat-cell" x="${x * size}" y="${y * size}" width="${size}" height="${size}" fill="#1f5fbf" fill-opacity="${opacity.toFixed(2)}" data-count="${count}"/>`;
+  }).join("");
+  const markers = cards.map((setup, i) => {
+    const spot = data.spots.find((item) => item.name === setup.spot);
+    if (!spot) return "";
+    const [x, y] = spot.at;
+    return `<g class="setup-marker" aria-hidden="true"><circle cx="${x}" cy="${y}" r=".022" fill="var(--s0)" stroke="#fff" stroke-width=".004"/><text x="${x}" y="${y + 0.008}" font-size=".022" font-weight="700" text-anchor="middle" style="fill:#fff">${i + 1}</text></g>`;
+  }).join("");
+  const busy = busiestSetupSpots(cells, data.spots, team.heat.grid);
+  const heatCount = (n) => `${num(n)} ${n === 1 ? "round" : "rounds"}`;
+  const cover = state.map.sites.map((site, i) => {
+    const value = team.cover[site] ?? 0;
+    return `<div class="site-cover"><span>${esc(site)}</span><div class="meter" role="img" aria-label="${esc(site)} ${Math.round(value * 100)}%"><i style="width:${Math.round(value * 100)}%;background:${colour(i)}"></i></div><b>${Math.round(value * 100)}%</b></div>`;
+  }).join("");
+  const note = `<span>Hover or tap a square for its count.</span><span id="setup-square-count" class="square-count" aria-live="polite" aria-atomic="true"></span><br><span class="quiet">Positions are where the player stood when placing the gadget.</span>`;
+  main.innerHTML = `<div class="sheet-heading"><h2 tabindex="-1">${esc(setupTitle(team, id))}</h2><button class="act print-button" id="print-setups" type="button">Print</button></div>
+    <p class="lead">Tripwires, turrets and other placed gadgets, set before the round starts. From ${num(team.defense_rounds)} defense rounds in ${num(team.defense_matches)} matches.</p>
+    <p class="quiet setup-dates">${day(team.from)}–${day(team.to)}.</p>
+    <div class="setup-filters">
+      <label>Agent <select id="setup-agent"><option value="">All</option>${agents.map((agent) => `<option value="${esc(agent)}"${agent === state.setupAgent ? " selected" : ""}>${esc(title(agent))}</option>`).join("")}</select></label>
+      <label>Gadget <select id="setup-ability"><option value="">All</option>${abilities.map((ability) => `<option value="${esc(ability)}"${ability === state.setupAbility ? " selected" : ""}>${esc(gadgetName(ability))}</option>`).join("")}</select></label>
+      <label>Matches <select id="setup-matches"><option value="all"${state.setupRecent ? "" : " selected"}>All</option><option value="recent"${state.setupRecent ? " selected" : ""}>Last 5</option></select></label>
+    </div>
+    <div class="two setups">${board(heat + markers, note, false, true)}<section class="setup-details">
+      <div class="setup-legend" aria-label="Heatmap scale"><span>Fewer</span><i></i><span>More</span>${cells.length ? `<b>${heatCount(min)} to ${heatCount(max)}</b>` : `<b>No placements for these filters.</b>`}</div>
+      ${busy.length ? `<h3 class="busy-title">Five busiest squares</h3><ol class="busy-spots">${busy.map((spot) => `<li>${esc(spot.name)} — ${heatCount(spot.count)}</li>`).join("")}</ol>` : ""}
+      ${cards.length ? `<h3>Setups to prepare for</h3>${cards.map((setup, i) => setupCard(setup, i, team)).join("")}`
+        : `<p class="sheet-empty">${team.setups.length ? "No setup matches these filters." : "No setup came back often enough to plan around."}</p>`}
+      <h3>Gadgets near each site</h3><div class="site-covers">${cover}</div><p class="quiet setup-cover">${esc(setupCoverSummary(team.cover, state.map.sites, sheetIsHome(team)))}</p>
+    </section></div>${evidenceNote}`;
+  $("#print-setups").addEventListener("click", () => window.print());
+  $("#setup-agent").addEventListener("change", (event) => {
+    state.setupAgent = event.target.value;
+    state.setupAbility = "";
+    setups();
+    $("#setup-agent").focus();
+  });
+  $("#setup-ability").addEventListener("change", (event) => {
+    state.setupAbility = event.target.value;
+    setups();
+    $("#setup-ability").focus();
+  });
+  $("#setup-matches").addEventListener("change", (event) => {
+    state.setupRecent = event.target.value === "recent";
+    setups();
+    $("#setup-matches").focus();
+  });
+  main.querySelectorAll(".heat-cell").forEach((cell) => {
+    const announce = () => { $("#setup-square-count").textContent = ` ${heatCount(+cell.dataset.count)} here.`; };
+    cell.addEventListener("pointerenter", announce);
+    cell.addEventListener("click", announce);
+  });
 }
 
 /* ---------- live read ---------- */
@@ -327,6 +447,7 @@ function paint(q) {
 /* ---------- proof ---------- */
 function proof() {
   const x = state.index, p = x.proof, h = p.habit, t = p.tells, tm = p.tells_later.team, mp = p.tells_later.map;
+  const gone = p.setups_test.gone;
   const finalSummary = finalTestSummary(p.final_test);
   const bar = (label, v, on) => `<span>${label}</span><i class="${on ? "on" : ""}" style="width:${v}%"></i><b>${v}%</b>`;
   const later = (g, name) => (g.later_n ? `<h4 style="margin:18px 0 8px">${name}: ${num(g.tells)} habits, ${num(g.later_n)} later rounds</h4><div class="bars">${bar("When found", pct(g.found_right, g.found_n))}${bar("Later matches", pct(g.later_right, g.later_n), 1)}${bar("Team's usual site in later matches", pct(g.expected, g.later_n))}</div>` : "");
@@ -339,6 +460,8 @@ function proof() {
         ${p.bins.filter((b) => b[1] >= 20).map((b) => `<tr><td>${Math.round((100 * b[3]) / b[1])}%</td><td>${b[1].toLocaleString("en-US")}</td><td>${pct(b[2], b[1])}%</td></tr>`).join("")}</tbody></table><p class="quiet">${calibrationSummary(p.bins)}</p></section>
       <section><h3>Do habits last?</h3><p>Each habit is found in a team's earlier matches, then checked in its later ones.</p>${later(tm, "A team's own habits")}${later(mp, "Other habits, most of them shared across teams")}
         <p class="quiet">Habits shared by many teams held up better in later matches than habits unique to one opponent. Trust the shared habits first.</p></section>
+      <section><h3>Do setups last?</h3><p>The setups-test check found that selected setups came back in ${num(p.setups_test.repeated)} of ${num(p.setups_test.rounds)} rounds (${pct(p.setups_test.repeated, p.setups_test.rounds)}%); other teams at those spots were expected to repeat them in ${pct(p.setups_test.expected, p.setups_test.rounds)}% of rounds. ${num(gone)} ${gone === 1 ? "setup" : "setups"} could not come back because the agent was not played.</p>
+        <div class="bars">${bar("This team", pct(p.setups_test.repeated, p.setups_test.rounds), 1)}${bar("Other teams at the same spot", pct(p.setups_test.expected, p.setups_test.rounds))}</div></section>
       <section><h3>What this cannot tell you</h3><ul style="padding-left:20px;margin-top:0">
         <li>We read ${x.matches.toLocaleString("en-US")} matches. ${x.used.toLocaleString("en-US")} of ${x.total_rounds.toLocaleString("en-US")} rounds reached a plant after ${x.window} seconds. Rounds stopped earlier have no known target.</li>
         <li>A defender may not see or hear everything listed here.</li>
@@ -348,7 +471,7 @@ function proof() {
 const none = () => { main.innerHTML = `<h2>No team has enough rounds on this map</h2>`; };
 
 /* ---------- shell ---------- */
-const PAGES = { sheet: tellSheet, report, live, drill, proof };
+const PAGES = { sheet: tellSheet, setups, report, live, drill, proof };
 const page = () => PAGES[location.hash.slice(1).split("/")[0]] ? location.hash.slice(1).split("/")[0] : "sheet";
 function draw() {
   clearInterval(ticker);
@@ -356,13 +479,14 @@ function draw() {
   const now = page();
   document.querySelectorAll("nav a").forEach((a) => a.hash === "#" + now ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   teamSel.parentElement.hidden = now === "drill" || now === "proof";
+  $("#team-label").textContent = now === "setups" ? "Team" : "Attacking team";
   mapSel.parentElement.hidden = now === "proof";
   PAGES[now]();
 }
 function pickTeam(id) {
   state.team = state.map.teams.find((t) => t.id === id) || state.map.teams.find((t) => sheetIsHome(t))
     || [...state.map.teams].sort((a, b) => b.tells.length - a.tells.length)[0];
-  Object.assign(state, { open: 0, seen: [], zone: null, showAllStart: false, showAllFeatures: false });
+  Object.assign(state, { open: 0, seen: [], zone: null, showAllStart: false, showAllFeatures: false, setupAgent: "", setupAbility: "", setupRecent: false });
   teamSel.value = state.team?.id ?? "";
 }
 let asked = 0;

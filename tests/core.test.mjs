@@ -6,6 +6,8 @@ import {
   sheetIsHome, sheetIntro, sheetIfLabel, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions, sheetSampleLabel, sheetIsOld, outline,
   shortName, possessive, calibrationSummary, finalTestSummary, finalTestDetails, openingSheet, range, hiddenNote, defaultSheetMap, liveOptions,
+  setupHeat, setupAbilities, setupStats, setupCoverSummary, setupTitle, setupAgentCheck, gadgetName,
+  busiestSetupSpots,
 } from "../web/core.js";
 
 const m = JSON.parse(readFileSync(process.argv[2]));
@@ -53,6 +55,64 @@ const allLiveOptions = liveOptions(liveModel, [0.5, 0.5], ["ability-10@0"], 0, [
 assert.equal(allLiveOptions.features.length, 10);
 assert.equal(allLiveOptions.hasMore, false);
 assert.ok(!allLiveOptions.features.some((feature) => feature.endsWith("@1")));
+const setupFixture = {
+  grid: 4, agents: ["cypher", "killjoy"], abilities: ["trapwire", "turret"],
+  rows: [
+    [0, 0, 1, 1, 12, 4], [0, 0, 2, 1, 3, 2],
+    [1, 1, 1, 1, 20, 10], [1, 1, 2, 1, 8, 6],
+  ],
+  all_rows: [[1, 1, 25, 14], [2, 1, 8, 7]],
+  agent_rows: [
+    [[1, 1, 12, 4], [2, 1, 3, 2]], [[1, 1, 20, 10], [2, 1, 8, 6]],
+  ],
+  ability_rows: [
+    [[1, 1, 12, 4], [2, 1, 3, 2]], [[1, 1, 20, 10], [2, 1, 8, 6]],
+  ],
+};
+assert.deepEqual(setupHeat(setupFixture).map(({ x, y, count }) => [x, y, count]), [
+  [1, 1, 25], [2, 1, 8],
+]);
+assert.deepEqual(setupHeat(setupFixture, "cypher").map(({ x, y, count }) => [x, y, count]), [
+  [1, 1, 12], [2, 1, 3],
+]);
+assert.deepEqual(setupHeat(setupFixture, "killjoy", "turret", true).map(({ x, y, count }) => [x, y, count]), [
+  [1, 1, 10], [2, 1, 6],
+]);
+assert.deepEqual(setupHeat(setupFixture, "cypher", "", true).map(({ x, y, count }) => [x, y, count]), [
+  [1, 1, 4], [2, 1, 2],
+]);
+assert.deepEqual(setupHeat(setupFixture, "", "turret").map(({ x, y, count }) => [x, y, count]), [
+  [1, 1, 20], [2, 1, 8],
+]);
+assert.deepEqual(setupAbilities(setupFixture, "cypher"), ["trapwire"]);
+assert.deepEqual(setupAbilities(setupFixture), ["trapwire", "turret"]);
+assert.deepEqual(setupStats({ found: [12, 26], check: [15, 23], other: [13, 100] }), {
+  count: 27, rounds: 49, percent: 55, laterCount: 15, laterRounds: 23, otherPercent: 13,
+});
+assert.equal(setupCoverSummary({ "A site": 0.22, "B site": 0.24 }, ["A site", "B site"]),
+  "They cover the sites about evenly.");
+assert.equal(setupCoverSummary({ "A site": 0.22, "B site": 0.31 }, ["A site", "B site"]),
+  "They place least near A site: 22% of rounds.");
+assert.equal(setupCoverSummary({ "A site": 0.22, "B site": 0.31 }, ["A site", "B site"], true),
+  "We place least near A site: 22% of rounds.");
+assert.equal(setupCoverSummary({ "A site": 0.22, "B site": 0.25, "C site": 0.4 }, ["A site", "B site", "C site"]),
+  "They cover the sites about evenly.");
+assert.equal(setupCoverSummary({ "A site": 0, "B site": 0 }, ["A site", "B site"]),
+  "They have no recorded site coverage yet.");
+assert.equal(setupTitle({ name: "Cloud9" }, "haven"), "Our setups on Haven: what rivals can prepare for");
+assert.equal(setupTitle({ name: "Team Red (May 2026)" }, "haven"), "Where Team Red sets up on Haven");
+assert.equal(gadgetName("trapwire"), "Tripwire");
+assert.equal(gadgetName("sonic-sensor"), "Sound sensor");
+assert.equal(setupAgentCheck({ last_match: { agents: ["omen", "sova"] }, last_match_date: "2026-05-23" }, "dark-cover", { "dark-cover": ["omen"] }),
+  "They played Omen in their last match here (May 23, 2026).");
+assert.equal(setupAgentCheck({ last_match: { agents: ["sova"] }, last_match_date: "2026-05-23", name: "Cloud9" }, "dark-cover", { "dark-cover": ["omen"] }),
+  "We did not play Omen in our last match here (May 23, 2026), so this may not come up.");
+assert.equal(setupAgentCheck({ last_match: { defense: ["sova"] }, last_match_date: "2026-05-23" }, "cypher", {}, "setup"),
+  "They did not play Cypher in their last match here (May 23, 2026). It may not come back.");
+assert.equal(setupAgentCheck({ last_match: { agents: ["omen"] } }, "fight", {}), "");
+assert.deepEqual(busiestSetupSpots([{ x: 5, y: 5, count: 8 }, { x: 20, y: 20, count: 3 }], [
+  { name: "A left lane (1)", at: [0.2, 0.2] }, { name: "B right lane (1)", at: [0.8, 0.8] },
+], 24), [{ name: "A left lane", count: 8 }, { name: "B right lane", count: 3 }]);
 const habit = (ability, status, right, rounds, base_check = 0.5, zone = 0) => ({
   ability, status, check: [right, rounds], base_check, zone, site: 0,
 });
@@ -154,13 +214,14 @@ assert.match(shell, /<title>Rival Report<\/title>/);
 assert.match(shell, /<h1>Rival Report<\/h1>/);
 assert.match(shell, /Know their habits, and which to trust\./);
 assert.match(shell, />Habit sheet<\/a>/);
+assert.match(shell, /<a href="#sheet">Habit sheet<\/a><a href="#setups">Setups<\/a><a href="#report">Report<\/a>/);
 assert.doesNotMatch(`${shell}\n${app}`, /First Tell|Tell sheet/);
 assert.match(app, /Rival Report/);
 assert.ok(app.includes("You got ${d.you} of ${m.drill.length} right. Rival Report got ${d.tool}."));
 assert.equal([...app.matchAll(/whatIfBox\(x,/g)].length, 2);
 assert.match(app, /t\.tells\.map\(\(x, i\) => card\(x, i, t\)\)/);
 assert.match(app, /function card\(x, i, team\)/);
-assert.equal([...app.matchAll(/\$\{evidenceNote\}/g)].length, 3);
+assert.equal([...app.matchAll(/\$\{evidenceNote\}/g)].length, 4);
 assert.match(app, /Every count comes from real rounds, and percentages are worked out from those counts\. The data does not show why a team did something, or where players stood between events\./);
 assert.doesNotMatch(app, /(?:Counted|Calculated):|Counted =|Calculated =/);
 assert.match(app, /sheetIfLabel\(t\)/);
@@ -173,6 +234,20 @@ assert.match(app, /tabindex="0" role="region" aria-label="Latest habit rounds"/)
 assert.match(app, /role="\$\{interactive \? "group" : "img"\}"/);
 assert.match(app, /Some other map files could not be loaded/);
 assert.match(app, /Could not load \$\{title\(mapId\)\} map data/);
+assert.match(app, /function loadSetupsMap\(id\)/);
+assert.match(app, /\$\{state\.base\}\/setups-\$\{id\}\.json/);
+assert.equal([...app.matchAll(/loadSetupsMap\(id\)/g)].length, 2);
+assert.match(app, /Setups could not be loaded for this map\./);
+assert.match(app, /function setups\(\)/);
+assert.match(app, /setupAgentCheck\(team, x\.ability, state\.map\.abilities\)/);
+assert.match(app, /class="heat-cell"/);
+assert.doesNotMatch(app, /class="heat-cell"[^>]*tabindex/);
+assert.match(app, /cell\.addEventListener\("pointerenter", announce\)/);
+assert.match(app, /cell\.addEventListener\("click", announce\)/);
+assert.match(app, /<label>Agent <select id="setup-agent"/);
+assert.match(app, /<label>Gadget <select id="setup-ability"/);
+assert.match(app, /<label>Matches <select id="setup-matches"/);
+assert.match(app, /Do setups last\?/);
 assert.doesNotMatch(app, /Calculated:|Counted:/);
 const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
 assert.match(readme, /hold your normal defense/i);
@@ -186,6 +261,10 @@ assert.match(style, /\.what-if\{[^}]*font-size:10.5pt/s);
 assert.match(style, /\.proof>section\{min-width:0\}/);
 assert.match(style, /\.bars\{[^}]*grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) 40px/);
 assert.match(style, /\.proof th,\.proof td\{white-space:normal;overflow-wrap:anywhere\}/);
+assert.match(style, /\.setup-filters/);
+assert.match(style, /\.two\.setups\{grid-template-columns/);
+assert.match(style, /\.two\.setups\{grid-template-columns[^}]*break-inside:avoid/);
+assert.match(style, /@media\(max-width:860px\)\{\.setups\{grid-template-columns:minmax\(0,1fr\)\}\}/);
 assert.doesNotMatch(style, /\.sheet-meta,\.two,\.board,footer\{break-inside:avoid\}/);
 assert.doesNotMatch(app, /advice\(/);
 const sameSpot = [habit("one", "held", 8, 10, 0.5, 0), habit("two", "held", 7, 10, 0.5, 0)];

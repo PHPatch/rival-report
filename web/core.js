@@ -339,3 +339,108 @@ export function outline(cells, grid, level = 1, blur = 1, least = 24) {
 
 /** The team's own Habit sheet habits among the things seen so far this round. */
 export const ownHabits = (team, seen, zones) => sheet(team, zones).filter((x) => seen.includes(`${x.ability}@${x.zone}`));
+
+const GADGET_NAMES = {
+  trapwire: "Tripwire", spycam: "Camera", "cyber-cage": "Cage", turret: "Turret",
+  alarmbot: "Alarmbot", nanoswarm: "Nanoswarm", trademark: "Trademark trap",
+  rendezvous: "Teleport anchor", razorvine: "Razorvine", shear: "Wall",
+  "sonic-sensor": "Sound sensor",
+};
+
+export const gadgetName = (ability) => GADGET_NAMES[ability] ?? title(ability);
+export const setupSpotName = (name) => name.replace(/ \(\d+\)$/, "");
+
+export function setupHeat(heat, agent = "", ability = "", recent = false) {
+  let rows;
+  if (agent && ability) {
+    const agentIndex = heat.agents.indexOf(agent), abilityIndex = heat.abilities.indexOf(ability);
+    rows = heat.rows.filter(([a, b]) => a === agentIndex && b === abilityIndex)
+      .map(([, , x, y, all, lastFive]) => [x, y, all, lastFive]);
+  } else if (agent) {
+    rows = heat.agent_rows[heat.agents.indexOf(agent)] ?? [];
+  } else if (ability) {
+    rows = heat.ability_rows[heat.abilities.indexOf(ability)] ?? [];
+  } else {
+    rows = heat.all_rows ?? [];
+  }
+  const cells = new Map();
+  for (const [x, y, all, lastFive] of rows) {
+    const count = recent ? lastFive : all;
+    if (!count) continue;
+    const key = `${x},${y}`;
+    cells.set(key, (cells.get(key) ?? 0) + count);
+  }
+  return [...cells].map(([key, count]) => {
+    const [x, y] = key.split(",").map(Number);
+    return { x, y, count };
+  }).sort((a, b) => b.count - a.count || a.y - b.y || a.x - b.x);
+}
+
+export function setupAbilities(heat, agent = "") {
+  const agentIndex = agent ? heat.agents.indexOf(agent) : -1;
+  return [...new Set(heat.rows
+    .filter(([a, , , , count, lastFive]) => (!agent || a === agentIndex) && (count || lastFive))
+    .map(([, ability]) => heat.abilities[ability]))].sort();
+}
+
+export function setupStats(setup) {
+  const count = setup.found[0] + setup.check[0];
+  const rounds = setup.found[1] + setup.check[1];
+  return {
+    count, rounds, percent: pct(count, rounds),
+    laterCount: setup.check[0], laterRounds: setup.check[1],
+    otherPercent: pct(setup.other[0], setup.other[1]),
+  };
+}
+
+export function setupCoverSummary(cover, sites, home = false) {
+  const values = sites.map((site) => ({ site, value: Math.round((cover[site] ?? 0) * 100) }));
+  const sorted = [...values].sort((a, b) => a.value - b.value);
+  const least = sorted[0];
+  if (!values.some((item) => item.value)) return home ? "We have no recorded site coverage yet." : "They have no recorded site coverage yet.";
+  if (!least || values.length < 2 || sorted[1].value - least.value <= 5) {
+    return home ? "We cover the sites about evenly." : "They cover the sites about evenly.";
+  }
+  return `${home ? "We" : "They"} place least near ${least.site}: ${least.value}% of rounds.`;
+}
+
+export const setupTitle = (team, map) => sheetIsHome(team)
+  ? `Our setups on ${title(map)}: what rivals can prepare for`
+  : `Where ${shortName(team.name)} sets up on ${title(map)}`;
+
+function displayDate(date) {
+  if (!date) return "date unknown";
+  const parsed = new Date(`${date}T12:00:00Z`);
+  return Number.isNaN(parsed.valueOf()) ? date
+    : parsed.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+
+export function setupAgentCheck(team, ability, abilities, context = "habit") {
+  const mapped = abilities[ability];
+  if (!mapped?.length && context !== "setup") return "";
+  const names = mapped?.length ? mapped : [ability];
+  const snapshot = team.last_match ?? {};
+  const played = new Set(Array.isArray(snapshot) ? snapshot
+    : Array.isArray(snapshot.agents) ? snapshot.agents
+      : Object.values(snapshot).flat().filter((agent) => typeof agent === "string"));
+  const matches = names.filter((agent) => played.has(agent));
+  const shown = (matches.length ? matches : names).map(title).join(" or ");
+  const home = sheetIsHome(team);
+  const subject = home ? "We" : "They";
+  const possessiveWord = home ? "our" : "their";
+  const date = displayDate(team.last_match_date ?? team.to);
+  if (matches.length) return `${subject} played ${shown} in ${possessiveWord} last match here (${date}).`;
+  if (context === "setup") return `${subject} did not play ${shown} in ${possessiveWord} last match here (${date}). It may not come back.`;
+  return `${subject} did not play ${shown} in ${possessiveWord} last match here (${date}), so this may not come up.`;
+}
+
+export function busiestSetupSpots(cells, spots, grid, limit = 5) {
+  return cells.slice(0, limit).map((cell) => {
+    const x = (cell.x + 0.5) / grid, y = (cell.y + 0.5) / grid;
+    const nearest = spots.reduce((best, spot) => {
+      const distance = Math.hypot(x - spot.at[0], y - spot.at[1]);
+      return !best || distance < best.distance ? { spot, distance } : best;
+    }, null);
+    return { name: setupSpotName(nearest.spot.name), count: cell.count };
+  });
+}

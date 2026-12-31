@@ -1,0 +1,16 @@
+Now the page for it. Add "Setups" to the navigation between "Habit sheet" and "Report", at #setups. It loads setups-<map>.json only when opened. Put logic in web/core.js with tests, drawing in web/app.js. Reuse the board, colors and card styles.
+
+A coach must understand it in ten seconds:
+- Title for an opponent: "Where <team> sets up on <map>". For Cloud9: "Our setups on <map>: what rivals can prepare for".
+- One line: "Tripwires, turrets and other placed gadgets, set before the round starts. From 62 defense rounds in 8 matches." Then the date range.
+- Left: the board from the attackers' side with a heatmap. One blue hue, light to dark by how many rounds, with a small legend that has real numbers, such as "1 round" to "31 rounds". Site labels stay readable on top. Numbered markers for the setups.
+- Filters above the board: Agent (All, then the agents this team used), Gadget (All, then the ones for that agent), Matches (All, Last 5). The heatmap and its legend follow the filters. Say "Hover or tap a square for its count" and make it work by mouse, touch and keyboard focus is not needed per square; also give a short text list of the five busiest squares' spots for screen readers and phones.
+- Right: up to three cards, "1. Tripwire (Cypher) in the left lane, near the site". Line 1: "They set this in 27 of 49 rounds when they play Cypher (55%). Other teams: 13%." Line 2: "Later matches: 15 of 23." Line 3 is the agent check: "They played Cypher in their last match here (May 23, 2026)." or "They did not play Cypher in their last match here (date). It may not come back." Line 4 for an opponent: "Before you go there: clear it first, or go where they place less." For Cloud9: "Move it at least once a half."
+- Gadget names in plain words: Tripwire, Camera, Cage, Turret, Alarmbot, Nanoswarm, Trademark trap, Teleport anchor, Razorvine, Wall, Sound sensor.
+- Under the cards: "Gadgets near each site" with one bar per site from `cover`, and one sentence naming the site with the least: "They place least near B site: 22% of rounds." If two are within 5 points, say "They cover the sites about evenly."
+- No setups that lasted: "No setup came back often enough to plan around." and still show the heatmap.
+- The team picker label reads "Team" on this page. Print fits one page.
+- Positions are where the player stood when placing it, so say that once in small text.
+Proof page: add a section "Do setups last?" with setups_test in one plain sentence and two bars: this team, other teams at the same spot. Say how many setups could not come back because the agent was not played.
+Also the agent check on the Habit sheet and Report: under each habit, one line "They played Omen in their last match here." or "They did not play Omen in their last match here, so this may not come up." using the last match's agents. The habit data has the ability; use the map's ability to agent list. For Cloud9 say "We".
+Check 375 px, keyboard, and a missing setups file ("Setups could not be loaded for this map."). Run all tests. Don't commit.
