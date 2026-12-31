@@ -93,6 +93,8 @@ button.act:disabled{opacity:.45;cursor:default}
 footer{max-width:1240px;margin:0 auto;padding:0 24px 32px;font-size:13px;color:var(--soft)}
 @media screen and (min-width:861px){.board svg{max-height:max(340px,calc(100vh - 330px))}}
 @media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.board{position:static}main{padding:18px 14px}header{padding:12px 14px}}
+@media(max-width:1200px){nav{order:3;flex:1 0 100%}.pick{margin-left:auto}}
+@media(max-width:860px){.pick{margin-left:0}}
 @media(max-width:600px){.sheet-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.sheet-meta>div:nth-child(3){grid-column:1/-1}.what-if{padding:9px 10px}nav{flex:1 0 100%;gap:2px}nav a{font-size:14px;padding:8px 7px}.pick{gap:10px 16px}table{font-size:13px}th,td{padding-right:6px}td{white-space:normal}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .cues{padding-left:26px;margin:0 0 18px;columns:2;column-gap:32px}.cues li{break-inside:avoid;padding:3px 0}
