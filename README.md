@@ -26,12 +26,17 @@ For the first and last tests, each team's newest quarter of matches was held bac
 
 ## What coaches say they need
 
-We haven't had a coach test Rival Report yet. These are public interviews, and they shaped what we built:
+We haven't had a coach test Rival Report yet, so we read what coaches say in public interviews, and Cloud9's own brief.
 
-- mini, Fnatic: no team reads ["fifty pages of anti-stratting"](https://upcomer.com/brainiacs-unite-understanding-the-role-of-an-analyst-in-valorant/). So a page holds three habits at most.
-- mCe, then at Cloud9: ["the more comps you show, the easier it is to anti you"](https://esports.gg/news/valorant/mce-comp-changes-strategy-creation-impact-of-cloud9-newest-players/). So every habit says whether the agent was played last time.
-- kaplan, Sentinels: ["What did we show today that they can capitalize on?"](https://www.esports.net/news/valorant/sentinels-kaplan-interview-pre-vct-madrid-final/) So Cloud9 gets its own page.
-- Cloud9's [brief for this category](https://cloud9.devpost.com/details/submission-specifics) puts placed gadgets first. So there is a Setups page.
+Two sources changed the app:
+
+- mCe, then at Cloud9: ["the more comps you show, the easier it is to anti you"](https://esports.gg/news/valorant/mce-comp-changes-strategy-creation-impact-of-cloud9-newest-players/). Teams change agents, so every habit now says whether the agent was played last time.
+- Cloud9's [brief for this category](https://cloud9.devpost.com/details/submission-specifics) puts placed gadgets first, so we added the Setups page.
+
+Two backed up choices we had already made:
+
+- mini, Fnatic: no team reads ["fifty pages of anti-stratting"](https://upcomer.com/brainiacs-unite-understanding-the-role-of-an-analyst-in-valorant/). The page holds three habits at most.
+- kaplan, Sentinels: ["What did we show today that they can capitalize on?"](https://www.esports.net/news/valorant/sentinels-kaplan-interview-pre-vct-madrid-final/) Cloud9 has its own page.
 
 ## Run it
 
