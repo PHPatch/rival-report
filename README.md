@@ -58,7 +58,7 @@ Site letters are in `firsttell/site_letters.json`, left to right as attackers se
 
 ## Built with JetBrains Junie
 
-Junie CLI wrote the Habit sheet, the final test, the Proof page and the options under each habit: 17 prompts, one commit each. The prompts, what it caught and what it missed are in [AI_SHOWCASE.md](AI_SHOWCASE.md). The data pipeline and the first version of the other pages were written with Claude.
+Junie CLI wrote the Habit sheet, the final test and the options under each habit, and reworked the Proof page and Live read: 17 prompts, one commit each. The prompts, what it caught and what it missed are in [AI_SHOWCASE.md](AI_SHOWCASE.md). The data pipeline and the first version of the other pages were written with Claude.
 
 ## Data
 

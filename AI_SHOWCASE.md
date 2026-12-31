@@ -1,6 +1,6 @@
 # How we built Rival Report with Junie
 
-Junie CLI 26.12.2, with the free Junie Lite model, wrote the Habit sheet, the final test, the Proof page and the options under each habit. It took 17 prompts, one commit each. The data pipeline and the first version of the Report, Live read and Drill were written with Claude, outside JetBrains tools. Claude also ran Junie and reviewed its work under PHPatch's direction. Junie only saw invented sample data, because the match data licence doesn't let us share it.
+Junie CLI 26.12.2, with the free Junie Lite model, wrote the Habit sheet, the final test and the options under each habit, and reworked the Proof page and Live read. It took 17 prompts, one commit each. The data pipeline and the first version of the Report, Live read, Drill and Proof pages were written with Claude, outside JetBrains tools. Claude also ran Junie and reviewed its work under PHPatch's direction. Junie only saw invented sample data, because the match data licence doesn't let us share it.
 
 ## Every prompt and its commit
 
