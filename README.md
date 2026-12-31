@@ -2,7 +2,7 @@
 
 Rival Report helps VALORANT coaches prepare for the next opponent. It finds early utility habits that give away the site a team is about to attack, then shows which habits held up in later matches.
 
-**[Try the demo](https://rival-report.amplify.app)** or [watch the video](https://youtu.be/LVZHLbkaPok). An entry in the Cloud9 x JetBrains hackathon, category 1. It was first submitted as First Tell.
+**[Try the demo](https://rival-report.amplify.app)** or [watch the video](https://youtu.be/OyCK32QWvC0). An entry in the Cloud9 x JetBrains hackathon, category 1. It was first submitted as First Tell.
 
 ![Habit sheet for one team on Haven](docs/habit-sheet.png)
 
