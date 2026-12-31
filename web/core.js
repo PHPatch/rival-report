@@ -39,7 +39,8 @@ export function sheet(team) {
       const base = tell.base_check ?? 0;
       return tell.status === "held" && rounds > 0 && right / rounds >= 0.5 && right / rounds - base >= 0.15;
     })
-    .sort((a, b) => sheetScore(b) - sheetScore(a) || b.check[1] - a.check[1])
+    .sort((a, b) => Number(b.check[1] >= 5) - Number(a.check[1] >= 5)
+      || sheetScore(b) - sheetScore(a) || b.check[1] - a.check[1])
     .slice(0, 3);
 }
 

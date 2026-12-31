@@ -10,7 +10,7 @@ from firsttell.geometry import MapFrame, kmeans, name_zones
 from firsttell.ingest import RoundReader
 from firsttell.model import SiteModel, team_prior
 from firsttell.sample import make_rounds
-from firsttell.tells import chance_of, features, find_tells, split_series
+from firsttell.tells import chance_of, features, final_test, find_tells, sheet_tells, split_series
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -146,6 +146,111 @@ def test_matches_are_never_split():
     assert len(early) == 6 and all(r["start"] < first_late for r in rounds if r["series"] in early)
 
 
+def final_test_rounds(held_hits=9):
+    rows = []
+    for match in range(12):
+        if match < 6:
+            feature_sites = [0] * 9 + [1]
+        elif match < 9:
+            feature_sites = [0] * 8 + [1] * 2
+        else:
+            feature_sites = [0] * held_hits + [1] * (10 - held_hits)
+        sites = [(site, {("smoke", 1): 3.0}) for site in feature_sites]
+        sites += [(site, {}) for site in [0] * 15 + [1] * 15]
+        for i, (site, seen) in enumerate(sites):
+            rows.append({"series": f"match-{match:02}", "date": f"2030-01-{match + 1:02}",
+                         "start": (12 - match) * 100000 + i, "site": site, "seen": seen})
+    return {"team": rows}
+
+
+def test_final_test_finds_a_fading_habit_but_scores_it_badly():
+    result = final_test(final_test_rounds(held_hits=1), 2)
+    assert result["habits"] == 1
+    assert result["rounds"] == 30
+    assert result["right"] < result["expected"]
+
+
+def test_final_test_scores_a_persistent_habit_well():
+    result = final_test(final_test_rounds(held_hits=9), 2)
+    assert result["habits"] == 1
+    assert result["rounds"] == 30
+    assert result["right"] > result["expected"]
+
+
+def test_final_test_never_uses_held_back_rounds_to_choose_habits(monkeypatch):
+    import firsttell.tells as tells
+
+    chosen = []
+    select = tells.sheet_tells
+
+    def record_selection(candidates):
+        result = select(candidates)
+        chosen.append([t["feature"] for t in result])
+        return result
+
+    monkeypatch.setattr(tells, "sheet_tells", record_selection)
+    rounds = final_test_rounds(held_hits=9)
+    final_test(rounds, 2)
+    for rows in rounds.values():
+        for r in rows:
+            if r["series"] >= "match-09":
+                r["site"] = 1 - r["site"]
+                r["seen"] = {}
+    final_test(rounds, 2)
+    assert chosen == [[("smoke", 1)], [("smoke", 1)]]
+
+
+def test_final_test_partitions_whole_matches_by_date(monkeypatch):
+    import firsttell.tells as tells
+
+    rounds = {"team": [
+        {"series": f"match-{i:02}", "date": f"2030-02-{i + 1:02}", "start": 0,
+         "site": i % 2, "seen": {}}
+        for i in range(12) for _ in range(i + 1)
+    ]}
+    calls = []
+    original = tells.find_tells
+
+    def record_call(rows, league, n_sites, **kwargs):
+        calls.append((rows, kwargs.get("found_series")))
+        return original(rows, league, n_sites, **kwargs)
+
+    monkeypatch.setattr(tells, "find_tells", record_call)
+    final_test(rounds, 2)
+    training_and_confirmation, found = calls[0]
+    assert {r["series"] for r in training_and_confirmation} == {f"match-{i:02}" for i in range(9)}
+    assert {s: sum(r["series"] == s for r in training_and_confirmation)
+            for s in {r["series"] for r in training_and_confirmation}} == {
+                f"match-{i:02}": i + 1 for i in range(9)}
+    assert found == {f"match-{i:02}" for i in range(6)}
+
+
+def test_python_and_javascript_share_sheet_selection(built, tmp_path):
+    from firsttell.tells import sheet_tells
+
+    tells = [
+        {"feature": ("small", 0), "status": "held", "check": [4, 4], "base_check": 0.5},
+        {"feature": ("large", 0), "status": "held", "check": [8, 10], "base_check": 0.5},
+        {"feature": ("exact-five", 0), "status": "held", "check": [4, 5], "base_check": 0.5},
+        {"feature": ("exact-lift", 0), "status": "held", "check": [65, 100], "base_check": 0.5},
+        {"feature": ("below-lift", 0), "status": "held", "check": [6490, 10000], "base_check": 0.5},
+        {"feature": ("below-half", 0), "status": "held", "check": [49, 100], "base_check": 0.2},
+        {"feature": ("not-held", 0), "status": "faded", "check": [10, 10], "base_check": 0.5},
+    ]
+    expected = [t["feature"][0] for t in sheet_tells(tells)]
+    assert expected == ["large", "exact-five", "exact-lift"]
+    sheet_fixture = tmp_path / "sheet.json"
+    sheet_fixture.write_text(json.dumps({
+        "tells": [{**t, "ability": t["feature"][0], "zone": t["feature"][1]}
+                  for t in tells],
+        "expected": expected,
+    }))
+    map_fixture = tmp_path / "map.json"
+    map_fixture.write_text(json.dumps(built[1]))
+    subprocess.run(["node", str(ROOT / "tests" / "core.test.mjs"), str(map_fixture), str(sheet_fixture)],
+                   check=True)
+
+
 # --- model --------------------------------------------------------------------
 def test_model_learns_signal_and_ignores_rare_features():
     rng = np.random.default_rng(0)
@@ -183,6 +288,12 @@ def test_planted_habit_is_found_and_marked_as_the_teams_own(built):
 def test_backtest_beats_habit_on_sample(built):
     p = built[0]["proof"]
     assert p["tells"]["right"] > p["habit"]["right"] and p["tells"]["log_loss"] < p["habit"]["log_loss"]
+
+
+def test_build_reports_final_test_proof(built):
+    final = built[0]["proof"]["final_test"]
+    assert set(final) == {"habits", "rounds", "right", "expected"}
+    assert final["habits"] >= 0 and final["right"] <= final["rounds"]
 
 
 def test_shuffled_sites_give_no_edge(tmp_path):

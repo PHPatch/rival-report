@@ -123,4 +123,8 @@ assert.equal(outline(room, 96, 3), "");
 const own = { tells: [{ ...habit("smoke", "held", 9, 10, 0.3), zone: 4 }] };
 assert.equal(ownHabits(own, ["smoke@4", "flash@1"]).length, 1);
 assert.equal(ownHabits(own, ["smoke@5"]).length, 0);
+if (process.argv[3]) {
+  const shared = JSON.parse(readFileSync(process.argv[3]));
+  assert.deepEqual(sheet({ tells: shared.tells }).map((x) => x.ability), shared.expected);
+}
 console.log("page logic ok");

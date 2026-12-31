@@ -15,7 +15,7 @@ import numpy as np
 
 from .geometry import SITE_WORDS, THREE_SITES, MapFrame, kmeans, name_zones, nearest
 from .model import SiteModel, team_prior
-from .tells import features, find_tells
+from .tells import features, final_test, find_tells
 
 WINDOW = 20.0          # seconds after the barriers drop
 N_ZONES = 14
@@ -230,16 +230,25 @@ def build(rounds: list[dict], out: Path, sample: bool) -> dict:
             by_map[r["map"]].append(r)
     out.mkdir(parents=True, exist_ok=True)
     maps = []
+    final = {"habits": 0, "rounds": 0, "right": 0, "expected": 0.0}
     for name in sorted(by_map):
         if len(by_map[name]) < MIN_MAP_ROUNDS:
             continue
         m = build_map(name, by_map[name], names)
         maps.append(m)
+        teams_by_id = defaultdict(list)
+        for r in by_map[name]:
+            teams_by_id[r["attack"]["id"]].append(r)
+        tested = final_test(teams_by_id, len(m["sites"]))
+        for key in ("habits", "rounds", "right", "expected"):
+            final[key] += tested[key]
         (out / f"{name}.json").write_text(json.dumps(m, separators=(",", ":")))
         b = m["backtest"]
         print(f"{name:9} rounds {m['rounds']:5}  later rounds {b['test']:4}  habit "
               f"{b['habit']['right'] / b['test']:.0%}  tells {b['tells']['right'] / b['test']:.0%}"
               f"  team pages {len(m['teams'])}", flush=True)
+    proof = total(maps)
+    proof["final_test"] = {**final, "expected": round(final["expected"], 1)}
     index = {
         "sample": sample, "window": WINDOW, "total_rounds": len(rounds),
         "planted": sum(bool(r["plant"]) for r in rounds),
@@ -248,7 +257,7 @@ def build(rounds: list[dict], out: Path, sample: bool) -> dict:
         "from": min(r["date"] for r in rounds), "to": max(r["date"] for r in rounds),
         "maps": [{"id": m["map"], "teams": [[t["id"], t["name"], t["rounds"], len(t["tells"])]
                                             for t in m["teams"]]} for m in maps],
-        "proof": total(maps),
+        "proof": proof,
     }
     (out / "index.json").write_text(json.dumps(index, separators=(",", ":")))
     return index
