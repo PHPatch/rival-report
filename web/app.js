@@ -2,13 +2,13 @@ import {
   read, best, push, pct, title, advice, sheet, ownHabits, startHere, sheetExpectation,
   sheetIsHome, sheetIntro, sheetIfLabel, sheetBreakAdvice, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions, sheetSampleLabel, sheetIsOld, outline,
-  usualRateLabel, calibrationSummary, finalTestSummary,
+  usualRateLabel, calibrationSummary, finalTestSummary, liveOptions,
 } from "./core.js";
 
 const $ = (s) => document.querySelector(s);
 const main = $("#main"), mapSel = $("#map"), teamSel = $("#team");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const state = { base: "data", index: null, map: null, team: null, open: 0, seen: [], zone: null, drill: null, showAllStart: false };
+const state = { base: "data", index: null, map: null, team: null, open: 0, seen: [], zone: null, drill: null, showAllStart: false, showAllFeatures: false };
 let ticker = 0;
 const loadedMaps = new Map(), mapLoads = new Map();
 let mapScanStarted = false, mapScanReady = false;
@@ -189,27 +189,57 @@ function live() {
   const p = read(m.model, t.prior, state.seen);
   const s = best(p), z = state.zone;
   const at = (i) => Object.keys(m.model.weights).filter((f) => f.endsWith("@" + i));
+  const pinned = sheet(t, m.zones).map((habit) => `${habit.ability}@${habit.zone}`);
+  const choices = z === null ? null : liveOptions(m.model, t.prior, state.seen, z, pinned, state.showAllFeatures);
   const dots = m.zones.map((q, i) => {
     const on = state.seen.some((f) => f.endsWith("@" + i));
-    return at(i).length ? `<g class="zone" data-z="${i}" tabindex="0" role="button" aria-label="${esc(q.name)}"><circle cx="${q.at[0]}" cy="${q.at[1]}" r=".034" fill="${on ? "var(--ink)" : "#fff"}" fill-opacity="${on ? 1 : 0.85}" stroke="${i === z ? "var(--ink)" : "#7d8a97"}" stroke-width="${i === z ? 0.008 : 0.004}"/></g>` : "";
+    return at(i).length ? `<g class="zone" data-z="${i}" tabindex="0" role="button" aria-pressed="${i === z}" aria-label="${esc(q.name)}"><circle cx="${q.at[0]}" cy="${q.at[1]}" r=".034" fill="${on ? "var(--ink)" : "#fff"}" fill-opacity="${on ? 1 : 0.85}" stroke="${i === z ? "var(--ink)" : "#7d8a97"}" stroke-width="${i === z ? 0.008 : 0.004}"/></g>` : "";
   }).join("");
   main.innerHTML = `<h2>${state.seen.length ? `${Math.round(p[s] * 100)}% ${inline(s)}` : "What have you seen so far?"}</h2>
     <p class="lead">Tap a spot on the board, then what you saw there. ${esc(t.name)}, first ${state.index.window} seconds of the round.</p>
+    <p class="quiet">For match prep and review. Not for use during a match.</p>
     <div class="two">${board(dots, "Every circle is a spot attackers use early.")}<section>${splitBar(p)}
       <p class="quiet">The read starts from their usual site across all rounds, then changes as you add sightings.</p>
-      ${z === null ? "" : `<h3>Seen in the ${spot(z)}</h3><div class="chips">${at(z).filter((f) => !state.seen.includes(f)).map((f) => `<button data-f="${f}">${title(f.split("@")[0])}</button>`).join("") || `<span class="quiet">Everything here is already added.</span>`}</div>`}
+      ${z === null ? "" : `<h3 id="live-abilities-title">Seen in the ${spot(z)}</h3><div class="chips" id="live-abilities" aria-labelledby="live-abilities-title">${choices.features.map((f) => `<button type="button" data-f="${esc(f)}">${esc(title(f.split("@")[0]))}</button>`).join("") || `<span class="quiet">Everything here is already added.</span>`}${choices.hasMore ? `<button type="button" id="show-all" aria-controls="live-abilities">Show all</button>` : ""}</div>`}
       ${ownHabits(t, state.seen, m.zones).map((x) => `<p class="own"><b>On the Tell sheet:</b> ${title(x.ability)} here pointed to ${word(x.site)} in ${x.check[0]} of ${x.check[1]} later rounds.${x.site === s ? "" : ` The bar leans ${word(s)} because it learns from every team on this map. This habit is ${esc(t.name)}'s own.`}</p>`).join("")}
       <h3>So far this round</h3>
-      ${state.seen.length ? `<ul class="seen">${state.seen.map((f) => { const [a, i] = f.split("@"), d = push(m.model, t.prior, state.seen, f).points; return `<li><span>${title(a)}, ${spot(i)}<br><span class="quiet">${d === 0 ? "No real change" : `${d > 0 ? "Adds" : "Takes away"} ${Math.abs(d)} ${Math.abs(d) === 1 ? "point" : "points"}`}</span></span><button data-x="${f}">Remove</button></li>`; }).join("")}</ul><button class="act" id="clear">Next round</button>` : `<p class="quiet">Nothing yet.</p>`}
+      ${state.seen.length ? `<ul class="seen">${state.seen.map((f) => { const [a, i] = f.split("@"), d = push(m.model, t.prior, state.seen, f).points; return `<li><span>${title(a)}, ${spot(i)}<br><span class="quiet">${d === 0 ? "No real change" : `${d > 0 ? "Adds" : "Takes away"} ${Math.abs(d)} percentage ${Math.abs(d) === 1 ? "point" : "points"}`}</span></span><button type="button" data-x="${esc(f)}" aria-label="Remove ${esc(title(a))} at ${esc(spot(i))}">Remove</button></li>`; }).join("")}</ul><button class="act" id="clear">Next round</button>` : `<p class="quiet">Nothing yet.</p>`}
     </section></div>`;
   main.querySelectorAll(".zone").forEach((g) => {
-    const go = () => { state.zone = +g.dataset.z; live(); };
+    const go = () => {
+      state.zone = +g.dataset.z;
+      state.showAllFeatures = false;
+      live();
+      [...main.querySelectorAll(".zone")].find((zone) => +zone.dataset.z === state.zone)?.focus();
+    };
     g.addEventListener("click", go);
     g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
   });
-  main.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => { state.seen.push(b.dataset.f); live(); }));
-  main.querySelectorAll("[data-x]").forEach((b) => b.addEventListener("click", () => { state.seen = state.seen.filter((f) => f !== b.dataset.x); live(); }));
-  $("#clear")?.addEventListener("click", () => { state.seen = []; state.zone = null; live(); });
+  main.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => {
+    const feature = b.dataset.f;
+    state.seen.push(feature);
+    live();
+    [...main.querySelectorAll("[data-x]")].find((button) => button.dataset.x === feature)?.focus();
+  }));
+  main.querySelectorAll("[data-x]").forEach((b) => b.addEventListener("click", () => {
+    const feature = b.dataset.x;
+    state.seen = state.seen.filter((f) => f !== feature);
+    live();
+    [...main.querySelectorAll("[data-f]")].find((button) => button.dataset.f === feature)?.focus();
+  }));
+  $("#show-all")?.addEventListener("click", () => {
+    const shown = new Set([...main.querySelectorAll("[data-f]")].map((button) => button.dataset.f));
+    state.showAllFeatures = true;
+    live();
+    [...main.querySelectorAll("[data-f]")].find((button) => !shown.has(button.dataset.f))?.focus();
+  });
+  $("#clear")?.addEventListener("click", () => {
+    state.seen = [];
+    state.zone = null;
+    state.showAllFeatures = false;
+    live();
+    main.querySelector(".zone")?.focus();
+  });
 }
 
 /* ---------- drill ---------- */
@@ -320,7 +350,7 @@ function draw() {
 function pickTeam(id) {
   state.team = state.map.teams.find((t) => t.id === id) || state.map.teams.find((t) => t.name === "Cloud9")
     || [...state.map.teams].sort((a, b) => b.tells.length - a.tells.length)[0];
-  Object.assign(state, { open: 0, seen: [], zone: null, showAllStart: false });
+  Object.assign(state, { open: 0, seen: [], zone: null, showAllStart: false, showAllFeatures: false });
   teamSel.value = state.team?.id ?? "";
 }
 async function pickMap(id, team) {

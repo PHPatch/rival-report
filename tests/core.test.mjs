@@ -5,7 +5,7 @@ import {
   read, push, title, advice, pct, sheet, ownHabits, sheetScore, startHere, sheetExpectation, sheetDo,
   sheetIsHome, sheetIntro, sheetIfLabel, sheetBreakAdvice, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions, sheetSampleLabel, sheetIsOld, outline,
-  usualRateLabel, calibrationSummary, finalTestSummary,
+  usualRateLabel, calibrationSummary, finalTestSummary, liveOptions,
 } from "../web/core.js";
 
 const m = JSON.parse(readFileSync(process.argv[2]));
@@ -38,6 +38,21 @@ assert.equal(calibrationSummary([
 assert.equal(finalTestSummary({ habits: 2, rounds: 10, right: 7, expected: 4.2 }),
   "Across 2 sheet habits, the site was right in 7 of 10 held-back rounds (70%), versus the teams' usual site in those rounds (42%). The held-back matches played no part in choosing the habits.");
 assert.equal(finalTestSummary({ habits: 0, rounds: 0, right: 0, expected: 0 }), "");
+const liveModel = { bias: [0, 0], weights: Object.fromEntries(
+  Array.from({ length: 11 }, (_, i) => [`ability-${i}@0`, [i / 10, -i / 10]])
+    .concat([["other-zone@1", [1, -1]]]),
+) };
+const liveChoices = liveOptions(liveModel, [0.5, 0.5], ["ability-10@0"], 0, ["ability-0@0"]);
+assert.deepEqual(liveChoices.features, [
+  "ability-9@0", "ability-8@0", "ability-7@0", "ability-6@0", "ability-5@0",
+  "ability-4@0", "ability-3@0", "ability-2@0", "ability-0@0",
+]);
+assert.ok(!liveChoices.features.includes("ability-10@0"), "don't offer an ability already seen");
+assert.equal(liveChoices.hasMore, true);
+const allLiveOptions = liveOptions(liveModel, [0.5, 0.5], ["ability-10@0"], 0, ["ability-0@0"], true);
+assert.equal(allLiveOptions.features.length, 10);
+assert.equal(allLiveOptions.hasMore, false);
+assert.ok(!allLiveOptions.features.some((feature) => feature.endsWith("@1")));
 const habit = (ability, status, right, rounds, base_check = 0.5, zone = 0) => ({
   ability, status, check: [right, rounds], base_check, zone, site: 0,
 });

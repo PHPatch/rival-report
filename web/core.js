@@ -12,12 +12,31 @@ export function read(model, prior, seen) {
 
 export const best = (p) => p.indexOf(Math.max(...p));
 
-/** How far one sighting moves the final read, in points toward the leading site. */
+/** How far one sighting moves the final read, in percentage points toward the leading site. */
 export function push(model, prior, seen, feature) {
   const all = read(model, prior, seen);
   const s = best(all);
   const without = read(model, prior, seen.filter((f) => f !== feature));
   return { site: s, points: Math.round((all[s] - without[s]) * 100) };
+}
+
+/** Pick the strongest unseen abilities at a spot, keeping any sheet habits visible. */
+export function liveOptions(model, prior, seen, zone, pinned = [], showAll = false, limit = 8) {
+  const alreadySeen = new Set(seen);
+  const baseline = read(model, prior, seen);
+  const ranked = Object.keys(model.weights)
+    .filter((feature) => feature.endsWith("@" + zone) && !alreadySeen.has(feature))
+    .map((feature) => {
+      const withFeature = read(model, prior, [...seen, feature]);
+      const impact = Math.max(...baseline.map((probability, site) => Math.abs(probability - withFeature[site])));
+      return { feature, impact };
+    })
+    .sort((a, b) => b.impact - a.impact || a.feature.localeCompare(b.feature));
+  const pinnedFeatures = new Set(pinned);
+  const features = showAll
+    ? ranked.map(({ feature }) => feature)
+    : ranked.filter(({ feature }, index) => index < limit || pinnedFeatures.has(feature)).map(({ feature }) => feature);
+  return { features, hasMore: features.length < ranked.length };
 }
 
 export const pct = (k, n) => (n ? Math.round((100 * k) / n) : 0);
