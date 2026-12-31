@@ -1,7 +1,8 @@
 import {
-  read, best, push, pct, title, advice, sheet, ownHabits, startHere, sheetExpectation, sheetDo,
+  read, best, push, pct, title, advice, sheet, ownHabits, startHere, sheetExpectation,
   sheetIsHome, sheetIntro, sheetIfLabel, sheetBreakAdvice, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions, sheetSampleLabel, sheetIsOld, outline,
+  usualRateLabel, calibrationSummary, finalTestSummary,
 } from "./core.js";
 
 const $ = (s) => document.querySelector(s);
@@ -91,7 +92,7 @@ function report() {
     <p class="lead">${t.tells.length ? `${t.tells.length} early ${t.tells.length === 1 ? "habit points" : "habits point"} to a site in the first ${state.index.window} seconds, and ${live} held up in later matches.` : `No early habit passed the test.`}
     Based on ${t.rounds} attack rounds in ${t.matches} matches, ${day(t.from)} to ${day(t.to)}.</p>
     <div class="two">${board(dots, note)}<section>
-      <h3>Where they plant, before you see anything</h3>${splitBar(t.split.map((v) => v / sum))}
+      <h3>Where they usually plant across all rounds</h3>${splitBar(t.split.map((v) => v / sum))}
       ${t.tells.length ? `<h3>What gives it away</h3>` : `<p>With this many rounds, nothing they do early points to one site clearly enough. That is a real answer: hold your default.</p>`}
       ${t.tells.map((x, i) => card(x, i)).join("")}</section></div>`;
   main.querySelectorAll(".tell").forEach((b) => b.addEventListener("click", () => {
@@ -109,7 +110,7 @@ function startHereSection(entries) {
   const links = visible.map((entry) => {
     const tell = entry.firstHabit;
     const [right, rounds] = tell.check;
-    const summary = `${title(entry.map.map)}, ${entry.teamName}: ${title(tell.ability)} points to ${entry.map.sites[tell.site].toLowerCase().replace(/^[abc] /, (m) => m.toUpperCase())}, ${right} of ${rounds} later rounds (usually ${Math.round((tell.base_check ?? 0) * 100)}%)${sheetSampleLabel(tell) ? ". Small sample" : ""}`;
+    const summary = `${title(entry.map.map)}, ${entry.teamName}: ${title(tell.ability)} points to ${entry.map.sites[tell.site].toLowerCase().replace(/^[abc] /, (m) => m.toUpperCase())}, ${right} of ${rounds} later rounds (${usualRateLabel(tell.base_check ?? 0, "later matches")})${sheetSampleLabel(tell) ? ". Small sample" : ""}`;
     return `<li><a class="start-link" href="#sheet" data-map="${esc(entry.map.map)}" data-team="${esc(entry.teamId)}">${esc(summary)}</a></li>`;
   }).join("");
   return `<section class="start-here"><h3>Habits that held up, by team and map</h3>
@@ -146,11 +147,11 @@ function tellSheet() {
       <div>
         <span><b>${i + 1}. ${sheetIfLabel(t)}</b> ${esc(title(x.ability))}${who(x.ability) ? ` (${esc(who(x.ability))})` : ""} in the ${esc(sheetSpotLabel(x, tells, state.map.zones, i))}.</span>
         <span><b>Expect:</b> ${esc(sheetExpectation(x, state.map.sites))}.</span>
-        ${home ? "" : `<span><b>Do:</b> ${esc(sheetDo(x, state.map.sites))}</span>`}
+        ${home ? "" : `<span><b>Do:</b> ${esc(advice(x, state.map.sites))}</span>`}
       </div>
     </li>`).join("")}</ol></div>` : `<p class="sheet-empty">${esc(sheetEmptyMessage(t))}</p>
       <div class="two">${board("", "Drawn only from where players have been.")}<section>
-        <h3>${home ? "Where we plant" : "Where they plant, before you see anything"}</h3>${splitBar(t.split.map((v) => v / sum))}
+        <h3>${home ? "Where we plant" : "Where they plant"}, across all rounds</h3>${splitBar(t.split.map((v) => v / sum))}
       </section></div>`}
     ${startHereSection(entries)}`;
   $("#print").addEventListener("click", () => window.print());
@@ -176,7 +177,7 @@ function card(x, i) {
     <span class="where">${spot(x.zone)}. ${x.kind === "team" ? "This team's own habit" : x.league[1] < 20 ? "Few other teams use it here" : "Other teams show it too"}.</span>
     <span class="top" style="margin-top:8px"><b style="color:${colour(x.site)}">${word(x.site)}, ${k} of ${n} rounds</b><span>${pct(k, n)}%</span></span>
     <span class="meter" style="display:block"><i style="width:${pct(k, n)}%;background:${colour(x.site)}"></i><u style="left:${Math.round(x.base * 100)}%"></u></span>
-    <span class="facts"><span>Usually ${Math.round(x.base * 100)}%</span><span>${league}</span><span>Later matches: ${x.check[1] ? `${x.check[0]} of ${x.check[1]}` : "none yet"}</span></span>
+    <span class="facts"><span>${usualRateLabel(x.base, "earlier matches")}</span><span>${league}</span><span>Later matches: ${x.check[1] ? `${x.check[0]} of ${x.check[1]}` : "none yet"}</span></span>
   </button>${open ? `<div class="more"><p style="margin-top:0">${esc(advice(x, state.map.sites))}</p>${x.evidence.length ? `<h3>Latest rounds to watch</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Against</th><th>Round</th><th>Seen at</th><th>Planted</th></tr></thead><tbody>
     ${x.evidence.map((r) => `<tr><td>${day(r[0])}</td><td>${esc(r[1])}</td><td>${r[2]}</td><td>${r[3]} s</td><td style="color:${colour(r[4])};font-weight:600">${word(r[4])}</td></tr>`).join("")}</tbody></table></div>` : ""}</div>` : ""}`;
 }
@@ -195,10 +196,11 @@ function live() {
   main.innerHTML = `<h2>${state.seen.length ? `${Math.round(p[s] * 100)}% ${inline(s)}` : "What have you seen so far?"}</h2>
     <p class="lead">Tap a spot on the board, then what you saw there. ${esc(t.name)}, first ${state.index.window} seconds of the round.</p>
     <div class="two">${board(dots, "Every circle is a spot attackers use early.")}<section>${splitBar(p)}
+      <p class="quiet">The read starts from their usual site across all rounds, then changes as you add sightings.</p>
       ${z === null ? "" : `<h3>Seen in the ${spot(z)}</h3><div class="chips">${at(z).filter((f) => !state.seen.includes(f)).map((f) => `<button data-f="${f}">${title(f.split("@")[0])}</button>`).join("") || `<span class="quiet">Everything here is already added.</span>`}</div>`}
       ${ownHabits(t, state.seen, m.zones).map((x) => `<p class="own"><b>On the Tell sheet:</b> ${title(x.ability)} here pointed to ${word(x.site)} in ${x.check[0]} of ${x.check[1]} later rounds.${x.site === s ? "" : ` The bar leans ${word(s)} because it learns from every team on this map. This habit is ${esc(t.name)}'s own.`}</p>`).join("")}
       <h3>So far this round</h3>
-      ${state.seen.length ? `<ul class="seen">${state.seen.map((f) => { const [a, i] = f.split("@"), d = push(m.model, t.prior, state.seen, f).points; return `<li><span>${title(a)}, ${spot(i)}<br><span class="quiet">${d === 0 ? "No real change" : `${d > 0 ? "Adds" : "Takes away"} ${Math.abs(d)} ${Math.abs(d) === 1 ? "point" : "points"}`}</span></span><button data-x="${f}">Remove</button></li>`; }).join("")}</ul><button class="act" id="clear">Next round</button>` : `<p class="quiet">Nothing yet. The bar shows where they usually plant.</p>`}
+      ${state.seen.length ? `<ul class="seen">${state.seen.map((f) => { const [a, i] = f.split("@"), d = push(m.model, t.prior, state.seen, f).points; return `<li><span>${title(a)}, ${spot(i)}<br><span class="quiet">${d === 0 ? "No real change" : `${d > 0 ? "Adds" : "Takes away"} ${Math.abs(d)} ${Math.abs(d) === 1 ? "point" : "points"}`}</span></span><button data-x="${f}">Remove</button></li>`; }).join("")}</ul><button class="act" id="clear">Next round</button>` : `<p class="quiet">Nothing yet.</p>`}
     </section></div>`;
   main.querySelectorAll(".zone").forEach((g) => {
     const go = () => { state.zone = +g.dataset.z; live(); };
@@ -281,15 +283,17 @@ function paint(q) {
 /* ---------- proof ---------- */
 function proof() {
   const x = state.index, p = x.proof, h = p.habit, t = p.tells, tm = p.tells_later.team, mp = p.tells_later.map;
+  const finalSummary = finalTestSummary(p.final_test);
   const bar = (label, v, on) => `<span>${label}</span><i class="${on ? "on" : ""}" style="width:${v}%"></i><b>${v}%</b>`;
-  const later = (g, name) => (g.later_n ? `<h4 style="margin:18px 0 8px">${name}: ${num(g.tells)} found, ${num(g.later_n)} later rounds</h4><div class="bars">${bar("When found", pct(g.found_right, g.found_n))}${bar("Later matches", pct(g.later_right, g.later_n), 1)}${bar("Usual rate", pct(g.expected, g.later_n))}</div>` : "");
-  main.innerHTML = `<h2>In later matches, the read was right ${pct(t.right, t.n)}% of the time. Habit alone: ${pct(h.right, h.n)}%.</h2>
-    <p class="lead">The tool learned from the earlier 70% of rounds on each map, then called ${t.n.toLocaleString("en-US")} rounds from matches played afterwards.</p>
+  const later = (g, name) => (g.later_n ? `<h4 style="margin:18px 0 8px">${name}: ${num(g.tells)} found, ${num(g.later_n)} later rounds</h4><div class="bars">${bar("When found", pct(g.found_right, g.found_n))}${bar("Later matches", pct(g.later_right, g.later_n), 1)}${bar("Team's usual site in later matches", pct(g.expected, g.later_n))}</div>` : "");
+  main.innerHTML = `${finalSummary ? `<h2>${esc(finalSummary)}</h2>` : ""}
+    <h2>Live read</h2>
+    <p class="lead">In later matches, First Tell was right ${pct(t.right, t.n)}% of the time (${t.right.toLocaleString("en-US")} of ${t.n.toLocaleString("en-US")} rounds), versus the team's usual site from earlier matches at ${pct(h.right, h.n)}%. The tool learned from the earlier 70% of rounds on each map, then called these rounds from matches played afterwards.</p>
     <div class="proof">
-      <section><h3>Calling the site at ${x.window} seconds</h3><div class="bars">${bar("Team's usual site", pct(h.right, h.n))}${bar("First Tell", pct(t.right, t.n), 1)}</div>
+      <section><h3>Calling the site at ${x.window} seconds</h3><div class="bars">${bar("Team's usual site in earlier matches", pct(h.right, h.n))}${bar("First Tell", pct(t.right, t.n), 1)}</div>
         <p class="quiet">Both guess on the same rounds. Some maps have three sites, so a blind guess is right less than half the time.</p></section>
       <section><h3>When it says a number, does it mean it?</h3><table><thead><tr><th>It said</th><th>Rounds</th><th>It was right</th></tr></thead><tbody>
-        ${p.bins.filter((b) => b[1] >= 20).map((b) => `<tr><td>${Math.round((100 * b[3]) / b[1])}%</td><td>${b[1].toLocaleString("en-US")}</td><td>${pct(b[2], b[1])}%</td></tr>`).join("")}</tbody></table><p class="quiet">It runs a few points too sure in the middle of the range.</p></section>
+        ${p.bins.filter((b) => b[1] >= 20).map((b) => `<tr><td>${Math.round((100 * b[3]) / b[1])}%</td><td>${b[1].toLocaleString("en-US")}</td><td>${pct(b[2], b[1])}%</td></tr>`).join("")}</tbody></table><p class="quiet">${calibrationSummary(p.bins)}</p></section>
       <section><h3>Do habits last?</h3><p>Each habit is found in a team's earlier matches, then checked in its later ones.</p>${later(tm, "A team's own habits")}${later(mp, "Habits everyone has")}
         <p class="quiet">A habit that looks special to one opponent loses more in later matches than one most teams share. Trust the shared ones first.</p></section>
       <section><h3>What this cannot tell you</h3><ul style="padding-left:20px;margin-top:0">

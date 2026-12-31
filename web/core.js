@@ -23,6 +23,27 @@ export function push(model, prior, seen, feature) {
 export const pct = (k, n) => (n ? Math.round((100 * k) / n) : 0);
 export const title = (slug) =>
   slug === "fight" ? "First fight" : slug.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+export const usualRateLabel = (rate, period) => `Usually ${Math.round(rate * 100)}% in ${period}`;
+
+export function calibrationSummary(bins, minRounds = 20) {
+  const measured = bins.filter(([, rounds]) => rounds >= minRounds && rounds > 0);
+  const overconfident = measured
+    .map(([, rounds, right, confidence]) => 100 * (confidence - right) / rounds)
+    .filter((gap) => gap > 0);
+  if (!measured.length) return `No ranges had at least ${minRounds} rounds to check calibration.`;
+  const largest = overconfident.length ? Math.max(...overconfident) : 0;
+  const gap = Math.round(largest * 10) / 10;
+  const displayGap = Number.isInteger(gap) ? gap : gap.toFixed(1);
+  return `It was too sure in ${overconfident.length} of ${measured.length} ranges with at least ${minRounds} rounds; the largest gap was ${displayGap} percentage points.`;
+}
+
+export function finalTestSummary(test) {
+  if (!test || !Number.isFinite(test.rounds) || test.rounds <= 0) return "";
+  const habits = test.habits ?? 0;
+  const habitWord = habits === 1 ? "habit" : "habits";
+  return `Across ${habits} sheet ${habitWord}, the site was right in ${test.right} of ${test.rounds} held-back rounds (${pct(test.right, test.rounds)}%), versus the teams' usual site in those rounds (${pct(test.expected ?? 0, test.rounds)}%). The held-back matches played no part in choosing the habits.`;
+}
+
 const SHEET_MIN_ROUNDS = 5;
 
 export const sheetSampleLabel = (tell) => tell.check[1] < SHEET_MIN_ROUNDS ? "Small sample" : "";
@@ -90,18 +111,22 @@ export function startHere(maps) {
 }
 
 export function sheetExpectation(tell, sites) {
-  const expectation = `${sites[tell.site]}, ${tell.check[0]} of ${tell.check[1]} later rounds, usually ${Math.round(tell.base_check * 100)}%`;
+  const expectation = `${sites[tell.site]}, ${tell.check[0]} of ${tell.check[1]} later rounds, ${usualRateLabel(tell.base_check ?? 0, "later matches")}`;
   const sample = sheetSampleLabel(tell);
   return sample ? `${expectation}. ${sample}` : expectation;
 }
 
-export function sheetDo(tell, sites) {
+export function advice(tell, sites) {
+  if (tell.status === "faded") return "Do not act on this: it stopped working in later matches.";
+  if (tell.status === "new") return "Watch for it, but do not rotate on it yet: too few later rounds.";
   const site = sites[tell.site].toLowerCase();
   const lean = site.replace(" site", "").replace(/^[abc]$/, (m) => m.toUpperCase());
   return sheetSampleLabel(tell)
     ? `Lean ${lean}, but stay ready to turn.`
     : `Lean ${lean}, keep one player home.`;
 }
+
+export const sheetDo = advice;
 
 export function sheetIntro(window) {
   const duration = Math.floor(window);
@@ -140,15 +165,6 @@ export function sheetMarkerPositions(tells, zones) {
     const offset = (group.indexOf(i) - (group.length - 1) / 2) * 0.052;
     return { x: x + offset, y, number: i + 1 };
   });
-}
-
-export function advice(tell, sites) {
-  const k = tell.found[0] + tell.check[0], n = tell.found[1] + tell.check[1];
-  const site = sites[tell.site].toLowerCase().replace(/^[abc](?= site)/, (m) => m.toUpperCase());
-  if (tell.status === "faded") return "Do not act on this: it stopped working in later matches.";
-  if (tell.status === "new") return `Watch for it, but do not rotate on it yet: too few later rounds.`;
-  const miss = n - k;
-  return `Lean ${site.replace(" site", "")} when you see it. ${miss ? `It was wrong in ${miss} of ${n} rounds, so keep one player home.` : `It has not been wrong yet in ${n} rounds, but keep one player home.`}`;
 }
 
 /**

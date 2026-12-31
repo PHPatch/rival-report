@@ -5,6 +5,7 @@ import {
   read, push, title, advice, pct, sheet, ownHabits, sheetScore, startHere, sheetExpectation, sheetDo,
   sheetIsHome, sheetIntro, sheetIfLabel, sheetBreakAdvice, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions, sheetSampleLabel, sheetIsOld, outline,
+  usualRateLabel, calibrationSummary, finalTestSummary,
 } from "../web/core.js";
 
 const m = JSON.parse(readFileSync(process.argv[2]));
@@ -18,12 +19,25 @@ assert.equal(push(m.model, [0.5, 0.5], ["never-seen@99"], "never-seen@99").point
 assert.equal(title("dark-cover"), "Dark Cover");
 assert.equal(pct(1, 0), 0);
 const t = { site: 0, found: [9, 10], check: [5, 6], status: "held" };
-assert.match(advice(t, ["Left site", "Right site"]), /Lean left .* 2 of 16/);
-assert.match(advice({ ...t, found: [10, 10], check: [9, 11] }, ["Left site", "Right site"]), /2 of 21 rounds/);
-assert.match(advice(t, ["A site", "B site"]), /Lean A when/);
+assert.equal(advice(t, ["Left site", "Right site"]), "Lean left, keep one player home.");
+assert.equal(advice({ ...t, found: [10, 10], check: [9, 11] }, ["Left site", "Right site"]),
+  "Lean left, keep one player home.");
+assert.equal(advice(t, ["A site", "B site"]), "Lean A, keep one player home.");
 assert.match(advice({ ...t, status: "faded" }, ["Left site", "Right site"]), /Do not act/);
+const sharedAdviceTell = { ...t, found: [8, 10], check: [3, 4], status: "held" };
+assert.equal(advice(sharedAdviceTell, ["Left site", "Right site"]),
+  sheetDo(sharedAdviceTell, ["Left site", "Right site"]));
 assert.equal(sheetExpectation({ site: 0, found: [10, 10], check: [9, 11], base_check: 0.46 }, ["Left site", "Right site"]),
-  "Left site, 9 of 11 later rounds, usually 46%");
+  "Left site, 9 of 11 later rounds, Usually 46% in later matches");
+assert.equal(usualRateLabel(0.46, "earlier matches"), "Usually 46% in earlier matches");
+assert.equal(usualRateLabel(0.46, "later matches"), "Usually 46% in later matches");
+assert.equal(usualRateLabel(0.46, "all rounds"), "Usually 46% in all rounds");
+assert.equal(calibrationSummary([
+  [0.5, 100, 40, 60], [0.6, 100, 70, 65], [0.7, 30, 15, 18], [0.8, 19, 0, 18],
+]), "It was too sure in 2 of 3 ranges with at least 20 rounds; the largest gap was 20 percentage points.");
+assert.equal(finalTestSummary({ habits: 2, rounds: 10, right: 7, expected: 4.2 }),
+  "Across 2 sheet habits, the site was right in 7 of 10 held-back rounds (70%), versus the teams' usual site in those rounds (42%). The held-back matches played no part in choosing the habits.");
+assert.equal(finalTestSummary({ habits: 0, rounds: 0, right: 0, expected: 0 }), "");
 const habit = (ability, status, right, rounds, base_check = 0.5, zone = 0) => ({
   ability, status, check: [right, rounds], base_check, zone, site: 0,
 });
@@ -61,7 +75,7 @@ assert.deepEqual(sheet({ tells: [
   habit("at-least-half-and-lift", "held", 5, 10, 0.3),
 ] }).map((x) => x.ability), ["exactly-15-points", "at-least-half-and-lift"]);
 assert.equal(sheetExpectation({ site: 1, check: [3, 4], base_check: 0.625 }, ["Left site", "Right site"]),
-  "Right site, 3 of 4 later rounds, usually 63%. Small sample");
+  "Right site, 3 of 4 later rounds, Usually 63% in later matches. Small sample");
 assert.equal(sheetDo({ site: 0, check: [9, 11] }, ["Left site", "Right site"]),
   "Lean left, keep one player home.");
 assert.equal(sheetDo({ site: 1, check: [3, 4] }, ["Left site", "Right site"]),
