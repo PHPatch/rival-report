@@ -5,7 +5,7 @@ import {
   read, push, title, pct, sheet, ownHabits, sheetScore, startHere, reportCardLines, listHabitSummary, whatIf,
   sheetIsHome, sheetIntro, sheetIfLabel, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions, sheetSampleLabel, sheetIsOld, outline,
-  usualRateLabel, calibrationSummary, finalTestSummary, finalTestDetails, defaultSheetMap, liveOptions,
+  shortName, possessive, calibrationSummary, finalTestSummary, finalTestDetails, defaultSheetMap, liveOptions,
 } from "../web/core.js";
 
 const m = JSON.parse(readFileSync(process.argv[2]));
@@ -21,20 +21,20 @@ assert.ok(Math.abs(p[0] + p[1] - 1) < 1e-9);
 assert.equal(push(m.model, [0.5, 0.5], ["never-seen@99"], "never-seen@99").points, 0);
 assert.equal(title("dark-cover"), "Dark Cover");
 assert.equal(pct(1, 0), 0);
-assert.equal(usualRateLabel(0.46, "earlier matches"), "Usually 46% in earlier matches");
-assert.equal(usualRateLabel(0.46, "later matches"), "Usually 46% in later matches");
-assert.equal(usualRateLabel(0.46, "all rounds"), "Usually 46% in all rounds");
+assert.equal(shortName("Team Red (Jun 2026)"), "Team Red");
+assert.equal(possessive("Foxes"), "Foxes'");
+assert.equal(whatIf({ site: 0, status: "held", check: [1, 1] }, ["A site"])[0].text, "right in 1 of 1 later round.");
 assert.equal(calibrationSummary([
   [0.5, 100, 40, 60], [0.6, 100, 70, 65], [0.7, 30, 15, 18], [0.8, 19, 0, 18],
 ]), "It was too sure in 2 of 3 ranges with at least 20 rounds; the largest gap was 20 percentage points.");
 assert.equal(calibrationSummary([]), "No ranges had at least 20 rounds to check calibration.");
-assert.equal(finalTestSummary({ habits: 2, rounds: 10, right: 7, expected: 4.2 }),
+assert.equal(finalTestSummary({ habits: 2, calls: 10, rounds: 9, right: 7, expected: 4.2 }),
   "We hid each team's newest matches, then checked the sheet: 70% right. Their usual site: 42%.");
-assert.equal(finalTestSummary({ habits: 58, rounds: 182, right: 119, expected: 83.72 }),
+assert.equal(finalTestSummary({ habits: 58, calls: 182, rounds: 169, right: 119, expected: 83.72 }),
   "We hid each team's newest matches, then checked the sheet: 65% right. Their usual site: 46%.");
-assert.equal(finalTestDetails({ habits: 58, rounds: 182, right: 119, expected: 83.72 }),
-  "119 of 182 rounds, from 58 habits. The hidden matches played no part in choosing them.");
-assert.equal(finalTestSummary({ habits: 0, rounds: 0, right: 0, expected: 0 }), "");
+assert.equal(finalTestDetails({ habits: 58, calls: 182, rounds: 169, right: 119, expected: 83.72 }),
+  "Right in 119 of 182 calls, made by 58 habits on 169 rounds. The hidden matches played no part in choosing them.");
+assert.equal(finalTestSummary({ habits: 0, calls: 0, rounds: 0, right: 0, expected: 0 }), "");
 const liveModel = { bias: [0, 0], weights: Object.fromEntries(
   Array.from({ length: 11 }, (_, i) => [`ability-${i}@0`, [i / 10, -i / 10]])
     .concat([["other-zone@1", [1, -1]]]),

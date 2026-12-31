@@ -136,7 +136,8 @@ def sheet_tells(tells: list[dict], zone_names: list[str] | None = None) -> list[
 def final_test(rounds_by_team: dict[str, list[dict]], n_sites: int,
                zone_names: list[str] | None = None) -> dict:
     """Evaluate sheet habits on each team's last quarter of whole matches."""
-    totals = {"habits": 0, "rounds": 0, "right": 0, "expected": 0.0}
+    # A round that shows two habits is two calls on one round, so both are counted
+    totals = {"habits": 0, "calls": 0, "rounds": 0, "right": 0, "expected": 0.0}
     for rounds in rounds_by_team.values():
         by_series: dict[str, list[dict]] = defaultdict(list)
         for r in rounds:
@@ -156,11 +157,13 @@ def final_test(rounds_by_team: dict[str, list[dict]], n_sites: int,
         tells = find_tells(analysis, {}, n_sites, found_series=found_series)
         selected = sheet_tells(tells, zone_names)
         totals["habits"] += len(selected)
+        features = {tell["feature"] for tell in selected}
+        totals["rounds"] += sum(not features.isdisjoint(r["seen"]) for r in held)
         for tell in selected:
             seen = [r for r in held if tell["feature"] in r["seen"]]
             right = sum(r["site"] == tell["site"] for r in seen)
             rate = (sum(r["site"] == tell["site"] for r in held) / len(held)) if held else 0
-            totals["rounds"] += len(seen)
+            totals["calls"] += len(seen)
             totals["right"] += right
             totals["expected"] += len(seen) * rate
 

@@ -42,7 +42,10 @@ export function liveOptions(model, prior, seen, zone, pinned = [], showAll = fal
 export const pct = (k, n) => (n ? Math.round((100 * k) / n) : 0);
 export const title = (slug) =>
   slug === "fight" ? "First fight" : slug.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
-export const usualRateLabel = (rate, period) => `Usually ${Math.round(rate * 100)}% in ${period}`;
+export const roundWord = (n) => n === 1 ? "round" : "rounds";
+/** A team name for a sentence, without the "(Jun 2026)" that tells two teams apart in the picker. */
+export const shortName = (name) => name.replace(/ \([A-Z][a-z]{2} \d{4}.*$/, "");
+export const possessive = (name) => name.endsWith("s") ? `${name}'` : `${name}'s`;
 
 export function calibrationSummary(bins, minRounds = 20) {
   const measured = bins.filter(([, rounds]) => rounds >= minRounds && rounds > 0);
@@ -57,13 +60,13 @@ export function calibrationSummary(bins, minRounds = 20) {
 }
 
 export function finalTestSummary(test) {
-  if (!test || !Number.isFinite(test.rounds) || test.rounds <= 0) return "";
-  return `We hid each team's newest matches, then checked the sheet: ${pct(test.right, test.rounds)}% right. Their usual site: ${pct(test.expected ?? 0, test.rounds)}%.`;
+  if (!test || !Number.isFinite(test.calls) || test.calls <= 0) return "";
+  return `We hid each team's newest matches, then checked the sheet: ${pct(test.right, test.calls)}% right. Their usual site: ${pct(test.expected ?? 0, test.calls)}%.`;
 }
 
 export function finalTestDetails(test) {
-  if (!test || !Number.isFinite(test.rounds) || test.rounds <= 0) return "";
-  return `${test.right} of ${test.rounds} rounds, from ${test.habits ?? 0} habits. The hidden matches played no part in choosing them.`;
+  if (!test || !Number.isFinite(test.calls) || test.calls <= 0) return "";
+  return `Right in ${test.right} of ${test.calls} calls, made by ${test.habits ?? 0} habits on ${test.rounds} rounds. The hidden matches played no part in choosing them.`;
 }
 
 const SHEET_MIN_ROUNDS = 5;
@@ -156,7 +159,7 @@ export function whatIf(tell, sites, home = false) {
   if (home) return [
     {
       label: "What they can read",
-      text: noLaterRounds ? "there are no later rounds to check this against." : `${site}, right in ${right} of ${rounds} later rounds.`,
+      text: noLaterRounds ? "there are no later rounds to check this against." : `${site}, right in ${right} of ${rounds} later ${roundWord(rounds)}.`,
     },
     { label: "Without it", text: `we go there ${pct(tell.base_check ?? 0, 1)}% of the time.` },
     { label: "To break it", text: "show it, then go somewhere else at least once a half." },
@@ -166,7 +169,7 @@ export function whatIf(tell, sites, home = false) {
       label: leanLabel,
       text: noLaterRounds
         ? "no later rounds to check this against."
-        : `right in ${right} of ${rounds} later rounds.`,
+        : `right in ${right} of ${rounds} later ${roundWord(rounds)}.`,
     },
     {
       label: "Hold your normal defense",
@@ -220,7 +223,7 @@ export const sheetEmptyMessage = (team) => {
 };
 export const sheetTitle = (team, map) => sheetIsHome(team)
   ? `Our habits on ${title(map)}: what we give away`
-  : `${team.name}'s habits on ${title(map)}`;
+  : `${possessive(shortName(team.name))} habits on ${title(map)}`;
 
 const cleanSpotName = (name) => name.replace(/ \(\d+\)$/, "");
 

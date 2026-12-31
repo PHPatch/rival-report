@@ -2,7 +2,7 @@ import {
   read, best, push, pct, title, sheet, whatIf, ownHabits, startHere, reportCardLines, listHabitSummary,
   sheetIsHome, sheetIntro, sheetIfLabel, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions, sheetIsOld, outline,
-  calibrationSummary, finalTestSummary, finalTestDetails, defaultSheetMap, liveOptions,
+  possessive, shortName, calibrationSummary, finalTestSummary, finalTestDetails, defaultSheetMap, liveOptions,
 } from "./core.js";
 
 const $ = (s) => document.querySelector(s);
@@ -14,7 +14,7 @@ const loadedMaps = new Map(), mapLoads = new Map();
 let mapScanStarted = false, mapScanReady = false;
 
 const colour = (s) => (s === 0 ? "var(--s0)" : state.map.sites.length === 3 && s === 1 ? "var(--mid)" : "var(--s1)");
-const word = (s) => state.map.sites[s];
+const word = (s) => esc(state.map.sites[s]);
 const inline = (s) => word(s).toLowerCase().replace(/^([abc]) /, (m) => m.toUpperCase());
 const who = (ability) => (state.map.abilities[ability] || []).map(title).join(" or ");
 const spot = (z) => state.map.zones[z].name.replace(/ \(\d+\)$/, "");
@@ -96,13 +96,13 @@ function report() {
   const dots = tell ? `<g>${zoneRing(tell.zone)}${tell.dots.map(([x, y, s]) => `<circle cx="${x}" cy="${y}" r=".0095" fill="${colour(s)}" stroke="#fff" stroke-width=".003"/>`).join("")}</g>` : "";
   const note = tell ? (tell.dots.length ? "The ring is the spot. The dots are the latest rounds, coloured by the site they went on to hit." : "The ring is the spot.") : "Drawn only from where players have been.";
   const sum = t.split.reduce((a, b) => a + b, 0);
-  const head = !t.tells.length ? `No clear early habits for ${esc(t.name)} on ${title(m.map)}`
-    : `${esc(t.name)}'s early habits on ${title(m.map)}`;
+  const head = !t.tells.length ? `No clear early habits for ${esc(shortName(t.name))} on ${title(m.map)}`
+    : `${esc(possessive(shortName(t.name)))} early habits on ${title(m.map)}`;
   main.innerHTML = `<h2>${head}</h2>
     <p class="lead">${t.tells.length ? `${t.tells.length} early ${t.tells.length === 1 ? "habit" : "habits"} found; ${live} held up in later matches, across ${t.rounds} attack rounds and ${t.matches} matches.` : `No early habit was strong enough to include.`}
     ${day(t.from)} to ${day(t.to)}.</p>
     <div class="two">${board(dots, note)}<section>
-      <h3>Sites they hit across all rounds</h3>${splitBar(t.split.map((v) => v / sum))}
+      <h3>${sheetIsHome(t) ? "Where we plant" : "Sites they hit"}, across all rounds</h3>${splitBar(t.split.map((v) => v / sum))}
       ${t.tells.length ? `<h3>What to look for</h3>` : `<p>With this many rounds, nothing they do early points to one site clearly enough. That is a real answer: hold your default.</p>`}
       ${t.tells.map((x, i) => card(x, i, t)).join("")}</section></div>${evidenceNote}`;
   main.querySelectorAll(".tell").forEach((b) => b.addEventListener("click", () => {
@@ -179,8 +179,8 @@ function card(x, i, team) {
   const k = x.found[0] + x.check[0], n = x.found[1] + x.check[1];
   const [summary, later] = reportCardLines(x, state.map.sites), open = state.open === i;
   return `<button class="tell" data-i="${i}" aria-expanded="${open}">
-    <span class="top"><b>${title(x.ability)}${who(x.ability) ? ` <span style="font-weight:400">(${esc(who(x.ability))})</span>` : ""}</b><span class="tag ${x.status}">${STATUS[x.status]}</span></span>
-    <span class="where">${spot(x.zone)}. ${x.kind === "team" ? "This team's own habit" : x.league[1] < 20 ? "Few other teams use it here" : "Other teams show it too"}.</span>
+    <span class="top"><b>${esc(title(x.ability))}${who(x.ability) ? ` <span style="font-weight:400">(${esc(who(x.ability))})</span>` : ""}</b><span class="tag ${x.status}">${STATUS[x.status]}</span></span>
+    <span class="where">${esc(spot(x.zone))}. ${x.kind === "team" ? "This team's own habit" : x.league[1] < 20 ? "Few other teams use it here" : "Other teams show it too"}.</span>
     <span class="report-summary" style="margin-top:8px"><b style="color:${colour(x.site)}">${esc(summary)}</b></span>
     <span class="meter" style="display:block"><i style="width:${pct(k, n)}%;background:${colour(x.site)}"></i><u style="left:${Math.round(x.base * 100)}%"></u></span>
     <span class="facts">${esc(later)}</span>
@@ -202,14 +202,14 @@ function live() {
     return at(i).length ? `<g class="zone" data-z="${i}" tabindex="0" role="button" aria-pressed="${i === z}" aria-label="${esc(q.name)}"><circle cx="${q.at[0]}" cy="${q.at[1]}" r=".034" fill="${on ? "var(--ink)" : "#fff"}" fill-opacity="${on ? 1 : 0.85}" stroke="${i === z ? "var(--ink)" : "#7d8a97"}" stroke-width="${i === z ? 0.008 : 0.004}"/></g>` : "";
   }).join("");
   main.innerHTML = `<h2>${state.seen.length ? `${Math.round(p[s] * 100)}% ${inline(s)}` : "What have you seen so far?"}</h2>
-    <p class="lead">Tap a spot on the board, then choose an ability ${esc(t.name)} used there in the first ${state.index.window} seconds.</p>
+    <p class="lead">Tap a spot on the board, then choose an ability ${esc(shortName(t.name))} used there in the first ${state.index.window} seconds.</p>
     <p class="quiet">For match prep and review. Not for use during a match.</p>
     <div class="two">${board(dots, "Every circle is a spot attackers use early.", true)}<section><h3>Site shares</h3>${splitBar(p)}
       <p class="quiet">The read starts with the sites this team usually hits across all rounds. Each sighting updates the odds.</p>
-      ${z === null ? "" : `<h3 id="live-abilities-title">Choose an ability used in the ${spot(z)}</h3><div class="chips" id="live-abilities" aria-labelledby="live-abilities-title">${choices.features.map((f) => `<button type="button" data-f="${esc(f)}">${esc(title(f.split("@")[0]))}</button>`).join("") || `<span class="quiet">Everything here is already added.</span>`}${choices.hasMore ? `<button type="button" id="show-all" aria-controls="live-abilities">Show all</button>` : ""}</div>`}
-      ${ownHabits(t, state.seen, m.zones).map((x) => `<p class="own"><b>Their habit sheet:</b> When ${esc(t.name)} used ${title(x.ability)} here, they hit ${word(x.site)} in ${x.check[0]} of ${x.check[1]} later rounds.${x.site === s ? "" : ` The live read leans ${word(s)} because it includes every team's match history on this map.`}</p>`).join("")}
+      ${z === null ? "" : `<h3 id="live-abilities-title">Choose an ability used in the ${esc(spot(z))}</h3><div class="chips" id="live-abilities" aria-labelledby="live-abilities-title">${choices.features.map((f) => `<button type="button" data-f="${esc(f)}">${esc(title(f.split("@")[0]))}</button>`).join("") || `<span class="quiet">Everything here is already added.</span>`}${choices.hasMore ? `<button type="button" id="show-all" aria-controls="live-abilities">Show all</button>` : ""}</div>`}
+      ${ownHabits(t, state.seen, m.zones).map((x) => `<p class="own"><b>Their habit sheet:</b> When ${esc(shortName(t.name))} used ${esc(title(x.ability))} here, they hit ${word(x.site)} in ${x.check[0]} of ${x.check[1]} later rounds.${x.site === s ? "" : ` The live read leans ${word(s)} because it includes every team's match history on this map.`}</p>`).join("")}
       <h3>So far this round</h3>
-      ${state.seen.length ? `<ul class="seen">${state.seen.map((f) => { const [a, i] = f.split("@"), d = push(m.model, t.prior, state.seen, f).points; return `<li><span>${title(a)}, ${spot(i)}<br><span class="quiet">${d === 0 ? "No real change" : `${d > 0 ? "Adds" : "Takes away"} ${Math.abs(d)} percentage ${Math.abs(d) === 1 ? "point" : "points"}`}</span></span><button type="button" data-x="${esc(f)}" aria-label="Remove ${esc(title(a))} at ${esc(spot(i))}">Remove</button></li>`; }).join("")}</ul><button class="act" id="clear">Next round</button>` : `<p class="quiet">Nothing yet.</p>`}
+      ${state.seen.length ? `<ul class="seen">${state.seen.map((f) => { const [a, i] = f.split("@"), d = push(m.model, t.prior, state.seen, f).points; return `<li><span>${esc(title(a))}, ${esc(spot(i))}<br><span class="quiet">${d === 0 ? "No real change" : `${d > 0 ? "Adds" : "Takes away"} ${Math.abs(d)} percentage ${Math.abs(d) === 1 ? "point" : "points"}`}</span></span><button type="button" data-x="${esc(f)}" aria-label="Remove ${esc(title(a))} at ${esc(spot(i))}">Remove</button></li>`; }).join("")}</ul><button class="act" id="clear">Next round</button>` : `<p class="quiet">Nothing yet.</p>`}
     </section></div>`;
   main.querySelectorAll(".zone").forEach((g) => {
     const go = () => {
@@ -268,7 +268,7 @@ function drill() {
     <div class="two">${board(`<g id="marks"></g>`, `<span id="clock"></span>`)}<section>
       ${done ? `<h3>Rival Report read</h3>${splitBar(q.read)}<p>${s === q.site ? "It got this one right" : "It got this one wrong"}, with ${Math.round(q.read[s] * 100)}% on the ${inline(s)}.</p>` : ""}
       ${done ? `<p><button class="act main" id="next">${d.i + 1 === m.drill.length ? "See your score" : "Next round"}</button></p>`
-        : d.running || d.t ? `<div class="calls">${m.sites.map((w, i) => `<button class="act" data-c="${i}" style="background:${colour(i)}">${w}</button>`).join("")}</div><p class="quiet">Call it as early as you dare. Keys 1 to ${m.sites.length} work too.</p>`
+        : d.running || d.t ? `<div class="calls">${m.sites.map((w, i) => `<button class="act" data-c="${i}" style="background:${colour(i)}">${esc(w)}</button>`).join("")}</div><p class="quiet">Call it as early as you dare. Keys 1 to ${m.sites.length} work too.</p>`
         : `<p>Watch the first ${state.index.window} seconds of utility, then call the site.</p><p><button class="act main" id="go">Start the round</button></p>`}
       <ol id="cues" class="cues"></ol><div class="score"><span><b>${d.you}</b>You</span><span><b>${d.tool}</b>Rival Report</span></div></section></div>`;
   paint(q);
@@ -312,7 +312,7 @@ function paint(q) {
     return `<circle cx="${x}" cy="${y}" r=".017" fill="var(--ink)" stroke="#fff" stroke-width=".003"/>
       <text x="${x}" y="${y + 0.008}" font-size=".022" font-weight="600" text-anchor="middle" style="fill:#fff">${i + 1}</text>`;
   }).join("");
-  $("#cues").innerHTML = now.map((k) => `<li>${title(k.what)} <span class="quiet">${k.who ? title(k.who) + ", " : ""}${Math.floor(k.t)} s</span></li>`).join("");
+  $("#cues").innerHTML = now.map((k) => `<li>${esc(title(k.what))} <span class="quiet">${k.who ? esc(title(k.who)) + ", " : ""}${Math.floor(k.t)} s</span></li>`).join("");
   $("#clock").textContent = `${Math.floor(d.t)} of ${state.index.window} seconds, played at double speed.`;
 }
 
@@ -329,7 +329,7 @@ function proof() {
         <p class="quiet">Both guess on the same rounds. A blind call is correct 50% of the time on a two-site map and about 33% on a three-site map.</p></section>
       <section><h3>When it says a number, does it mean it?</h3><table><thead><tr><th>It said</th><th>Rounds</th><th>It was right</th></tr></thead><tbody>
         ${p.bins.filter((b) => b[1] >= 20).map((b) => `<tr><td>${Math.round((100 * b[3]) / b[1])}%</td><td>${b[1].toLocaleString("en-US")}</td><td>${pct(b[2], b[1])}%</td></tr>`).join("")}</tbody></table><p class="quiet">${calibrationSummary(p.bins)}</p></section>
-      <section><h3>Do habits last?</h3><p>Each habit is found in a team's earlier matches, then checked in its later ones.</p>${later(tm, "A team's own habits")}${later(mp, "Habits shared across teams")}
+      <section><h3>Do habits last?</h3><p>Each habit is found in a team's earlier matches, then checked in its later ones.</p>${later(tm, "A team's own habits")}${later(mp, "Other habits, most of them shared across teams")}
         <p class="quiet">Habits shared by many teams held up better in later matches than habits unique to one opponent. Trust the shared habits first.</p></section>
       <section><h3>What this cannot tell you</h3><ul style="padding-left:20px;margin-top:0">
         <li>${x.used.toLocaleString("en-US")} of ${x.total_rounds.toLocaleString("en-US")} rounds reached a plant after ${x.window} seconds. Rounds stopped earlier have no known target.</li>
@@ -352,13 +352,16 @@ function draw() {
   PAGES[now]();
 }
 function pickTeam(id) {
-  state.team = state.map.teams.find((t) => t.id === id) || state.map.teams.find((t) => t.name === "Cloud9")
+  state.team = state.map.teams.find((t) => t.id === id) || state.map.teams.find((t) => sheetIsHome(t))
     || [...state.map.teams].sort((a, b) => b.tells.length - a.tells.length)[0];
   Object.assign(state, { open: 0, seen: [], zone: null, showAllStart: false, showAllFeatures: false });
   teamSel.value = state.team?.id ?? "";
 }
+let asked = 0;
 async function pickMap(id, team) {
-  state.map = await loadMap(id);
+  const mine = ++asked, map = await loadMap(id);
+  if (mine !== asked) return; // a newer choice was made while this one loaded
+  state.map = map;
   state.drill = null;
   mapSel.value = id;
   teamSel.innerHTML = state.map.teams.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
@@ -368,11 +371,11 @@ mapSel.addEventListener("change", async () => {
   const current = state.map?.map;
   const requested = mapSel.value;
   try { await pickMap(mapSel.value, state.team?.id); draw(); }
-  catch { mapSel.value = current; showMapLoadError(requested); }
+  catch { if (mapSel.value !== requested) return; mapSel.value = current; showMapLoadError(requested); }
 });
 teamSel.addEventListener("change", () => { pickTeam(teamSel.value); draw(); });
 addEventListener("hashchange", () => { draw(); scrollTo(0, 0); });
-addEventListener("keydown", (e) => { if (page() === "drill" && /^[1-3]$/.test(e.key)) call(+e.key - 1); });
+addEventListener("keydown", (e) => { if (page() === "drill" && /^[1-3]$/.test(e.key) && e.target.tagName !== "SELECT") call(+e.key - 1); });
 
 try {
   try { state.index = await load("data/index.json"); } catch { state.base = "sample"; state.index = await load("sample/index.json"); }

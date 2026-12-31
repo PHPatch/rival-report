@@ -14,12 +14,12 @@ Rival Report helps VALORANT coaches prepare for the next opponent. It finds earl
 
 ## Does it work?
 
-| Test | Rounds | Rival Report | Team's usual site |
+| Test | Calls | Rival Report | Team's usual site |
 |---|---|---|---|
 | Habit sheet, on matches hidden from it | 182 | 65% | 46% |
 | Live read, on later matches | 8,320 | 62% | 48% |
 
-For the first test, each team's newest quarter of matches was held back. The sheet's rule picked 58 habits from the older matches, and only then were the hidden ones counted. 182 rounds is a small sample, so read 65% as roughly 58 to 72%.
+For the first test, each team's newest quarter of matches was held back. The sheet's rule picked 58 habits from the older matches, and only then were the hidden ones counted. Those habits made 182 calls on 169 different rounds. That is a small sample, so read 65% as roughly 58 to 72%.
 
 ## Run it
 
@@ -52,7 +52,7 @@ The page uses the real data when it is there and falls back to the labelled samp
 7. The Habit sheet is stricter. A habit needs to be right in at least half of its later rounds and beat the usual rate there by 15 points. Small samples are pulled toward the usual rate, and habits with fewer than 5 later rounds always rank last and say so.
 8. The final test repeats that whole selection on the oldest 75% of each team's matches and scores it on the newest 25%. Tests check that changing a hidden round never changes which habits are chosen, and that the Python and page rules agree.
 
-Grouping of spots uses positions from all matches, but never the result of a round.
+Sites and spots are grouped from positions in all matches, plant positions included. As a check, we rebuilt the groups without the hidden matches: 133 of 190 calls right (70%) against 46%, so the grouping does not flatter the result.
 
 Site letters are in `firsttell/site_letters.json`, left to right as attackers see the map. Each was matched by comparing where the spike was planted with the site coordinates listed by [valorant-api.com](https://valorant-api.com). A map with no entry shows left and right.
 

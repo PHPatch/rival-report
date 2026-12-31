@@ -10,7 +10,8 @@ nav a{color:#cfd8e1;text-decoration:none;white-space:nowrap;padding:8px 11px;bor
 nav a[aria-current]{background:#fff;color:var(--ink);font-weight:600}
 .pick{display:flex;gap:16px;flex-wrap:wrap}
 .pick label{font-size:14px;color:#cfd8e1}
-select{font:inherit;padding:7px 10px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--ink);margin-left:6px;max-width:230px}
+select{font:inherit;padding:7px 10px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--ink);margin-left:6px;max-width:100%}
+#team{width:290px}
 .sample{margin:0;background:#ffe08a;padding:8px 24px;font-weight:600}
 main{max-width:1240px;margin:0 auto;padding:22px 24px 40px}
 h2{font-size:27px;line-height:1.2;margin:0 0 6px;letter-spacing:-.015em;text-wrap:balance}
@@ -44,7 +45,6 @@ svg text{font-family:inherit;fill:var(--ink)}
 .what-if h3{font-size:14px;color:var(--soft);margin:0 0 4px}
 .what-if p{margin:3px 0}
 .sheet li .what-if b{font-size:inherit}
-.kind{font-size:11px;color:var(--soft);font-weight:400}
 .evidence-note{font-size:12px;line-height:1.35;margin:24px 0 0}
 .load-error{padding:8px 10px;border-left:3px solid var(--ink);background:var(--board)}
 .sheet-empty{font-size:19px;font-weight:600;max-width:720px}
@@ -123,11 +123,9 @@ footer{max-width:1240px;margin:0 auto;padding:0 24px 32px;font-size:13px;color:v
   .what-if{margin:3pt 0 0;padding:0;border-radius:0;background:none;font-size:10.5pt;line-height:1.2}
   .what-if h3{display:none}
   .what-if p{margin:1pt 0}
-  .kind{font-size:7pt;color:#222}
   .evidence-note{font-size:7pt;line-height:1.15;margin:5pt 0 0}
   .sheet-empty{max-width:none;margin:8pt 0;font-size:13pt}
   .start-here{display:none!important}
   footer{flex:none;max-width:none;margin:auto 0 0;padding:6pt 0 0;border-top:1px solid #555;color:#000;font-size:6.5pt}
-  footer a{display:none!important}
   .sheet-meta,.board,footer{break-inside:avoid}
 }

@@ -58,11 +58,12 @@ def display_teams(teams: list[dict]) -> list[dict]:
         group = by_name[name.casefold()]
         if len(group) > 1:
             last_seen = dates[i]
-            name += f", last seen {last_seen.strftime('%b')} {last_seen.year}"
+            when = f"{last_seen.strftime('%b')} {last_seen.year}"
             if sum((dates[j].year, dates[j].month) == (last_seen.year, last_seen.month)
                    for j in group) > 1:
                 matches = teams[i]["matches"]
-                name += f", {matches} {'match' if matches == 1 else 'matches'}"
+                when += f", {matches} {'match' if matches == 1 else 'matches'}"
+            name += f" ({when})"
         names.append(name)
 
     duplicate_labels: dict[str, list[int]] = defaultdict(list)
@@ -213,7 +214,7 @@ def pack_tell(t: dict, frame: MapFrame) -> dict:
     rows, dots = [], []
     for r in t["rounds"][-ROUNDS_PER_HABIT:] if t["status"] == "held" else []:
         when = r["seen"][t["feature"]]
-        rows.append([r["date"], r["defend"]["name"], r["n"], round(when), r["site"], r["series"]])
+        rows.append([r["date"], plain(r["defend"]["name"]), r["n"], round(when), r["site"]])
         if ability != "fight":
             c = next(c for c in r["casts"] if c["ability"] == ability and c["t"] == when)
             dots.append(np.round(frame.to_view(c["at"])[0], 3).tolist() + [r["site"]])
@@ -269,7 +270,7 @@ def build(rounds: list[dict], out: Path, sample: bool) -> dict:
             by_map[r["map"]].append(r)
     out.mkdir(parents=True, exist_ok=True)
     maps = []
-    final = {"habits": 0, "rounds": 0, "right": 0, "expected": 0.0}
+    final = {"habits": 0, "calls": 0, "rounds": 0, "right": 0, "expected": 0.0}
     for name in sorted(by_map):
         if len(by_map[name]) < MIN_MAP_ROUNDS:
             continue
@@ -279,7 +280,7 @@ def build(rounds: list[dict], out: Path, sample: bool) -> dict:
         for r in by_map[name]:
             teams_by_id[r["attack"]["id"]].append(r)
         tested = final_test(teams_by_id, len(m["sites"]), [z["name"] for z in m["zones"]])
-        for key in ("habits", "rounds", "right", "expected"):
+        for key in ("habits", "calls", "rounds", "right", "expected"):
             final[key] += tested[key]
         (out / f"{name}.json").write_text(json.dumps(m, separators=(",", ":")))
         b = m["backtest"]

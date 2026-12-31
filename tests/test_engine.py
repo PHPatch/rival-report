@@ -30,9 +30,9 @@ def test_display_teams_clean_names_disambiguate_collisions_and_sort():
     result = display_teams(teams)
     by_id = {team["id"]: team["name"] for team in result}
 
-    assert by_id["gold-1"] == "Shopify Rebellion Gold, last seen Mar 2026, 10 matches"
-    assert by_id["gold-2"] == "Shopify Rebellion Gold, last seen Feb 2026"
-    assert by_id["gold-3"] == "Shopify Rebellion Gold, last seen Mar 2026, 7 matches"
+    assert by_id["gold-1"] == "Shopify Rebellion Gold (Mar 2026, 10 matches)"
+    assert by_id["gold-2"] == "Shopify Rebellion Gold (Feb 2026)"
+    assert by_id["gold-3"] == "Shopify Rebellion Gold (Mar 2026, 7 matches)"
     assert by_id["single"] == "Team Alpha"
     assert by_id["same-count-a"] != by_id["same-count-b"]
     assert {team["id"] for team in result} == {team["id"] for team in teams}
@@ -317,8 +317,8 @@ def test_backtest_beats_habit_on_sample(built):
 
 def test_build_reports_final_test_proof(built):
     final = built[0]["proof"]["final_test"]
-    assert set(final) == {"habits", "rounds", "right", "expected"}
-    assert final["habits"] >= 0 and final["right"] <= final["rounds"]
+    assert set(final) == {"habits", "calls", "rounds", "right", "expected"}
+    assert final["habits"] >= 0 and final["right"] <= final["calls"] and final["rounds"] <= final["calls"]
 
 
 def test_shuffled_sites_give_no_edge(tmp_path):
@@ -345,6 +345,12 @@ def test_no_match_data_in_git():
                            capture_output=True, text=True, check=True).stdout.split()
     bad = (".zst", ".jsonl", ".parquet", ".sqlite", ".duckdb", ".csv")
     assert files and not [x for x in files if x.endswith(bad) or x.startswith(("web/data", "cache"))]
+    # A real file copied over the sample must fail too, so look inside
+    assert sorted(x for x in files if x.startswith("web/") and x.endswith(".json")) == [
+        "web/sample/index.json", "web/sample/samplemap.json"]
+    index = json.loads((ROOT / "web/sample/index.json").read_text())
+    sample = json.loads((ROOT / "web/sample/samplemap.json").read_text())
+    assert index["sample"] and sample["map"] == "samplemap"
 
 
 def test_only_small_excerpts_of_rounds(built):
