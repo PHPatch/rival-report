@@ -7,6 +7,8 @@ Rival Report helps VALORANT coaches prepare for the next opponent. It finds earl
 ![Habit sheet for one team on Haven](docs/habit-sheet.png)
 
 - **Habit sheet:** one printable page with up to three habits. For each: what you'll see, where to lean, what happens if you hold your normal defense, and how often the read was wrong. Pick Cloud9 and it shows what the team itself gives away.
+- **Setups:** a heatmap of the tripwires, turrets and other gadgets a team places before the round starts, with filters for agent, gadget and recent matches. It names the setups that came back in later matches.
+- **Agent check:** habits and setups say whether the team played that agent in its last match on the map.
 - **Report:** every habit for a team and map, whether it held up or faded, and the latest rounds to watch.
 - **Live read:** tap what a team has shown and watch the odds move. It is for match prep and review, not for use during a match.
 - **Drill:** watch the first 20 seconds of a real round and call the site against the tool.
@@ -14,12 +16,22 @@ Rival Report helps VALORANT coaches prepare for the next opponent. It finds earl
 
 ## Does it work?
 
-| Test | Calls | Rival Report | Compare with |
+| Test | Size | Rival Report | Compare with |
 |---|---|---|---|
-| Habit sheet, on matches hidden from it | 182 | 65% | 46%: how often teams went to those sites anyway |
-| Live read, on later matches | 8,320 | 62% | 48%: guessing each team's usual site |
+| Habit sheet, on matches hidden from it | 182 calls | 65% | 46%: how often teams went to those sites anyway |
+| Live read, on later matches | 8,320 rounds | 62% | 48%: guessing each team's usual site |
+| Setups, on matches hidden from them | 1,978 rounds | came back in 45% | 24%: how often other teams use the same spot |
 
-For the first test, each team's newest quarter of matches was held back. The sheet's rule picked 58 habits from the older matches, and only then were the hidden ones counted. Those habits made 182 calls on 169 different rounds. They come from 21 teams. That is a small sample, so read 65% as roughly 58 to 72%.
+For the first and last tests, each team's newest quarter of matches was held back. The sheet's rule picked 58 habits from the older matches, and only then were the hidden ones counted. Those habits made 182 calls on 169 different rounds. They come from 21 teams. That is a small sample, so read 65% as roughly 58 to 72%.
+
+## What coaches say they need
+
+We haven't had a coach test Rival Report yet. These are public interviews, and they shaped what we built:
+
+- mini, Fnatic: no team reads ["fifty pages of anti-stratting"](https://upcomer.com/brainiacs-unite-understanding-the-role-of-an-analyst-in-valorant/). So a page holds three habits at most.
+- mCe, then at Cloud9: ["the more comps you show, the easier it is to anti you"](https://esports.gg/news/valorant/mce-comp-changes-strategy-creation-impact-of-cloud9-newest-players/). So every habit says whether the agent was played last time.
+- kaplan, Sentinels: ["What did we show today that they can capitalize on?"](https://www.esports.net/news/valorant/sentinels-kaplan-interview-pre-vct-madrid-final/) So Cloud9 gets its own page.
+- Cloud9's [brief for this category](https://cloud9.devpost.com/details/submission-specifics) puts placed gadgets first. So there is a Setups page.
 
 ## Run it
 
@@ -58,10 +70,10 @@ Site letters are in `firsttell/site_letters.json`, left to right as attackers se
 
 ## Built with JetBrains Junie
 
-Junie CLI wrote the Habit sheet, the final test and the options under each habit, and reworked the Proof page and Live read: 17 prompts, one commit each. The prompts, what it caught and what it missed are in [AI_SHOWCASE.md](AI_SHOWCASE.md). The data pipeline and the first version of the other pages were written with Claude.
+Junie CLI wrote the Habit sheet, the Setups page, both hidden-match tests and the options under each habit, and reworked the Proof page and Live read: 19 prompts, one commit each. The prompts, what it caught and what it missed are in [AI_SHOWCASE.md](AI_SHOWCASE.md). The data pipeline and the first version of the other pages were written with Claude.
 
 ## Data
 
-Match data is licensed for this hackathon only. It is never committed: `cache/` and `web/data/` are git-ignored, and a test checks this. The demo shows a few example rounds per habit and five drill rounds per map, about 1.3% of the rounds read. Match data provided by GRID, © GRID eSports GmbH and Riot Games, Inc. Ability positions © 2026 Cloud9 Esports, Inc. Rival Report isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc. Not endorsed by Cloud9, JetBrains or GRID.
+Match data is licensed for this hackathon only. It is never committed: `cache/` and `web/data/` are git-ignored, and a test checks this. The demo shows a few example rounds per habit and five drill rounds per map, about 1.3% of the rounds read. Setups are published only as totals. Match data provided by GRID, © GRID eSports GmbH and Riot Games, Inc. Ability positions © 2026 Cloud9 Esports, Inc. Rival Report isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc. Not endorsed by Cloud9, JetBrains or GRID.
 
 The code is under the MIT license.

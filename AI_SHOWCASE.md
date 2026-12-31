@@ -1,6 +1,6 @@
 # How we built Rival Report with Junie
 
-Junie CLI 26.12.2, with the free Junie Lite model, wrote the Habit sheet, the final test and the options under each habit, and reworked the Proof page and Live read. It took 17 prompts, one commit each. The data pipeline and the first version of the Report, Live read, Drill and Proof pages were written with Claude, outside JetBrains tools. Claude also ran Junie and reviewed its work under PHPatch's direction. Junie only saw invented sample data, because the match data licence doesn't let us share it.
+Junie CLI 26.12.2, with the free Junie Lite model, wrote the Habit sheet, the Setups page, both hidden-match tests and the options under each habit, and reworked the Proof page and Live read. It took 19 prompts, one commit each. The data pipeline and the first version of the Report, Live read, Drill and Proof pages were written with Claude, outside JetBrains tools. Claude also ran Junie and reviewed its work under PHPatch's direction. Junie only saw invented sample data, because the match data licence doesn't let us share it.
 
 ## Every prompt and its commit
 
@@ -23,6 +23,10 @@ Junie CLI 26.12.2, with the free Junie Lite model, wrote the Habit sheet, the fi
 | [15](docs/junie/p15.txt) | Strict judge review, ten fixes | [e99be14](https://github.com/PHPatch/rival-report/commit/e99be14) |
 | [16](docs/junie/p16.txt) | Plainer wording | [9ad340d](https://github.com/PHPatch/rival-report/commit/9ad340d) |
 | [17](docs/junie/p17.txt) | Clean team names | [ad3d856](https://github.com/PHPatch/rival-report/commit/ad3d856) |
+| [18](docs/junie/p18.txt) | Where a team sets up on defense, with its own hidden test | [0e839b1](https://github.com/PHPatch/rival-report/commit/0e839b1) |
+| [19](docs/junie/p19.txt) | The Setups page and the agent check | [43c1983](https://github.com/PHPatch/rival-report/commit/43c1983) |
+
+Two session logs, as Junie printed them: [prompt 9](docs/junie/logs/p9.log), the hidden-match test, and [prompt 18](docs/junie/logs/p18.log), the setups engine.
 
 ## Where Junie earned its place
 
@@ -40,6 +44,8 @@ Updated firsttell/build.py
 ! pytest -q
   29 passed in 2.80s
 ```
+
+- **It built a second engine from one page of rules.** Prompt 18 described setups, how to test them and what to keep out of the data files. Claude had already tried the idea in a rough script on the real matches: 46% against 25%. Junie's version, which never saw a real match, gave 45% against 24%.
 
 ## What it got wrong, and how we caught it
 

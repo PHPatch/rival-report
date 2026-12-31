@@ -404,6 +404,13 @@ export function setupCoverSummary(cover, sites, home = false) {
   return `${home ? "We" : "They"} place least near ${least.site}: ${least.value}% of rounds.`;
 }
 
+/** Teams worth opening: the agent was played last time, then the widest gap over other teams. */
+export function setupTeams(teams) {
+  const fresh = (team) => team.setups.filter((setup) => (team.last_match?.defense ?? []).includes(setup.agent));
+  return teams.filter((team) => fresh(team).length)
+    .sort((a, b) => Math.max(...fresh(b).map((s) => s.gap)) - Math.max(...fresh(a).map((s) => s.gap)));
+}
+
 export const setupTitle = (team, map) => sheetIsHome(team)
   ? `Our setups on ${title(map)}: what rivals can prepare for`
   : `Where ${shortName(team.name)} sets up on ${title(map)}`;

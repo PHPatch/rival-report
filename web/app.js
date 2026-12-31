@@ -3,7 +3,7 @@ import {
   sheetIsHome, sheetIntro, sheetIfLabel, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions, sheetIsOld, outline,
   possessive, shortName, calibrationSummary, finalTestSummary, finalTestDetails, hiddenNote, openingSheet, defaultSheetMap, liveOptions,
-  setupHeat, setupAbilities, setupStats, setupCoverSummary, setupTitle, setupAgentCheck, gadgetName, setupSpotName, busiestSetupSpots,
+  setupHeat, setupAbilities, setupStats, setupCoverSummary, setupTitle, setupTeams, setupAgentCheck, gadgetName, setupSpotName, busiestSetupSpots,
 } from "./core.js";
 
 const $ = (s) => document.querySelector(s);
@@ -81,7 +81,7 @@ async function scanMaps(initialId) {
 }
 
 /* ---------- board ---------- */
-function board(inside = "", note = "", interactive = false, siteLabelsOnTop = false) {
+function board(inside = "", note = "", interactive = false, siteLabelsOnTop = false, above = "") {
   const m = state.map, s = 1 / m.grid;
   m.floor ??= [outline(m.sketch, m.grid), outline(m.sketch, m.grid, 3, 1.4, 40)];
   const floor = `<path d="${m.floor[0]}" fill="var(--floor)" fill-rule="evenodd" stroke="var(--wall)" stroke-width=".0045" stroke-linejoin="round"/><path d="${m.floor[1]}" fill="var(--busy)" fill-rule="evenodd"/>`;
@@ -99,7 +99,7 @@ function board(inside = "", note = "", interactive = false, siteLabelsOnTop = fa
     : siteLabelsOnTop ? inside + topSites : sites + inside;
   return `<div class="board"><svg viewBox="0 ${top} 1 ${tall}" role="${interactive ? "group" : "img"}" aria-label="Sketch of ${esc(m.map)} from the attackers' side">
     ${floor}<text x="${sx}" y="${sy + 0.05}" font-size=".026" font-weight="600" text-anchor="middle" style="paint-order:stroke;stroke:#fff;stroke-width:.012px;stroke-linejoin:round">Attackers start</text>
-    ${contents}</svg><p>${note}</p></div>`;
+    ${contents}${above}</svg><p>${note}</p></div>`;
 }
 
 const splitBar = (p) => `<div class="split" role="img" aria-label="${p.map((v, i) => `${word(i)} ${Math.round(v * 100)}%`).join(", ")}">${p
@@ -226,7 +226,7 @@ function setupCard(setup, i, team) {
   const play = home ? "we" : "they";
   return `<article class="tell setup-card">
     <h3>${i + 1}. ${esc(gadgetName(setup.ability))} (${esc(agent)}) in the ${esc(setupSpotName(setup.spot))}</h3>
-    <p>${subject} set this in ${num(stats.count)} of ${num(stats.rounds)} rounds when ${play} play ${esc(agent)} (${stats.percent}%). Other teams: ${stats.otherPercent}%.</p>
+    <p>${subject} set this in ${num(stats.count)} of ${num(stats.rounds)} rounds when ${play} play ${esc(agent)} (${stats.percent}%). Other teams do in ${stats.otherPercent}%.</p>
     <p>Later matches: ${num(stats.laterCount)} of ${num(stats.laterRounds)}.</p>
     <p>${esc(setupAgentCheck(team, setup.agent, state.map.abilities, "setup"))}</p>
     <p>${home ? "Move it at least once a half." : "Before you go there: clear it first, or go where they place less."}</p>
@@ -251,7 +251,8 @@ function setups() {
     main.innerHTML = `<h2>Setups</h2><p>No team has enough defense rounds on this map.</p>`;
     return;
   }
-  const agents = team.heat.agents;
+  const agents = team.heat.agents.filter((agent) => setupAbilities(team.heat, agent).length);
+  const others = setupTeams(data.teams).filter((item) => item.id !== team.id).slice(0, 6);
   if (state.setupAgent && !agents.includes(state.setupAgent)) state.setupAgent = "";
   const abilities = setupAbilities(team.heat, state.setupAgent);
   if (state.setupAbility && !abilities.includes(state.setupAbility)) state.setupAbility = "";
@@ -260,7 +261,7 @@ function setups() {
   const cells = setupHeat(team.heat, state.setupAgent, state.setupAbility, state.setupRecent);
   const max = cells[0]?.count ?? 0, min = cells.at(-1)?.count ?? 0;
   const heat = cells.map(({ x, y, count }) => {
-    const opacity = max === min ? 0.9 : 0.18 + 0.72 * (count - min) / (max - min);
+    const opacity = max === min ? 0.9 : 0.3 + 0.65 * (count - min) / (max - min);
     const size = 1 / team.heat.grid;
     return `<rect class="heat-cell" x="${x * size}" y="${y * size}" width="${size}" height="${size}" fill="#1f5fbf" fill-opacity="${opacity.toFixed(2)}" data-count="${count}"/>`;
   }).join("");
@@ -268,7 +269,7 @@ function setups() {
     const spot = data.spots.find((item) => item.name === setup.spot);
     if (!spot) return "";
     const [x, y] = spot.at;
-    return `<g class="setup-marker" aria-hidden="true"><circle cx="${x}" cy="${y}" r=".022" fill="var(--s0)" stroke="#fff" stroke-width=".004"/><text x="${x}" y="${y + 0.008}" font-size=".022" font-weight="700" text-anchor="middle" style="fill:#fff">${i + 1}</text></g>`;
+    return `<g class="setup-marker" aria-hidden="true"><circle cx="${x}" cy="${y}" r=".024" fill="var(--ink)" stroke="#fff" stroke-width=".005"/><text x="${x}" y="${y + 0.008}" font-size=".022" font-weight="700" text-anchor="middle" style="fill:#fff">${i + 1}</text></g>`;
   }).join("");
   const busy = busiestSetupSpots(cells, data.spots, team.heat.grid);
   const heatCount = (n) => `${num(n)} ${n === 1 ? "round" : "rounds"}`;
@@ -285,13 +286,20 @@ function setups() {
       <label>Gadget <select id="setup-ability"><option value="">All</option>${abilities.map((ability) => `<option value="${esc(ability)}"${ability === state.setupAbility ? " selected" : ""}>${esc(gadgetName(ability))}</option>`).join("")}</select></label>
       <label>Matches <select id="setup-matches"><option value="all"${state.setupRecent ? "" : " selected"}>All</option><option value="recent"${state.setupRecent ? " selected" : ""}>Last 5</option></select></label>
     </div>
-    <div class="two setups">${board(heat + markers, note, false, true)}<section class="setup-details">
+    <div class="two setups">${board(heat, note, false, true, markers)}<section class="setup-details">
       <div class="setup-legend" aria-label="Heatmap scale"><span>Fewer</span><i></i><span>More</span>${cells.length ? `<b>${heatCount(min)} to ${heatCount(max)}</b>` : `<b>No placements for these filters.</b>`}</div>
-      ${busy.length ? `<h3 class="busy-title">Five busiest squares</h3><ol class="busy-spots">${busy.map((spot) => `<li>${esc(spot.name)} — ${heatCount(spot.count)}</li>`).join("")}</ol>` : ""}
+      ${busy.length ? `<p class="sr-only">Busiest squares: ${busy.map((spot) => `${esc(spot.name)}, ${heatCount(spot.count)}`).join("; ")}.</p>` : ""}
       ${cards.length ? `<h3>Setups to prepare for</h3>${cards.map((setup, i) => setupCard(setup, i, team)).join("")}`
         : `<p class="sheet-empty">${team.setups.length ? "No setup matches these filters." : "No setup came back often enough to plan around."}</p>`}
+      ${others.length ? `<h3>${team.setups.length ? "Other teams" : "Teams"} with setups that came back on ${esc(title(id))}</h3><div class="chips setup-teams">${others.map((item) => `<button type="button" data-team="${esc(item.id)}">${esc(item.name)}</button>`).join("")}</div>` : ""}
       <h3>Gadgets near each site</h3><div class="site-covers">${cover}</div><p class="quiet setup-cover">${esc(setupCoverSummary(team.cover, state.map.sites, sheetIsHome(team)))}</p>
     </section></div>${evidenceNote}`;
+  main.querySelectorAll(".setup-teams button").forEach((button) => button.addEventListener("click", () => {
+    pickTeam(button.dataset.team);
+    draw();
+    scrollTo(0, 0);
+    main.querySelector("h2")?.focus({ preventScroll: true });
+  }));
   $("#print-setups").addEventListener("click", () => window.print());
   $("#setup-agent").addEventListener("change", (event) => {
     state.setupAgent = event.target.value;
@@ -460,7 +468,7 @@ function proof() {
         ${p.bins.filter((b) => b[1] >= 20).map((b) => `<tr><td>${Math.round((100 * b[3]) / b[1])}%</td><td>${b[1].toLocaleString("en-US")}</td><td>${pct(b[2], b[1])}%</td></tr>`).join("")}</tbody></table><p class="quiet">${calibrationSummary(p.bins)}</p></section>
       <section><h3>Do habits last?</h3><p>Each habit is found in a team's earlier matches, then checked in its later ones.</p>${later(tm, "A team's own habits")}${later(mp, "Other habits, most of them shared across teams")}
         <p class="quiet">Habits shared by many teams held up better in later matches than habits unique to one opponent. Trust the shared habits first.</p></section>
-      <section><h3>Do setups last?</h3><p>The setups-test check found that selected setups came back in ${num(p.setups_test.repeated)} of ${num(p.setups_test.rounds)} rounds (${pct(p.setups_test.repeated, p.setups_test.rounds)}%); other teams at those spots were expected to repeat them in ${pct(p.setups_test.expected, p.setups_test.rounds)}% of rounds. ${num(gone)} ${gone === 1 ? "setup" : "setups"} could not come back because the agent was not played.</p>
+      <section><h3>Do setups last?</h3><p>Same test: we picked setups from each team's older matches, then counted the hidden newest ones. They came back in ${num(p.setups_test.repeated)} of ${num(p.setups_test.rounds)} rounds (${pct(p.setups_test.repeated, p.setups_test.rounds)}%). Other teams use the same spot ${pct(p.setups_test.expected, p.setups_test.rounds)}% of the time. For ${num(gone)} of ${num(p.setups_test.setups)} setups the agent was not played again, so they could not come back.</p>
         <div class="bars">${bar("This team", pct(p.setups_test.repeated, p.setups_test.rounds), 1)}${bar("Other teams at the same spot", pct(p.setups_test.expected, p.setups_test.rounds))}</div></section>
       <section><h3>What this cannot tell you</h3><ul style="padding-left:20px;margin-top:0">
         <li>We read ${x.matches.toLocaleString("en-US")} matches. ${x.used.toLocaleString("en-US")} of ${x.total_rounds.toLocaleString("en-US")} rounds reached a plant after ${x.window} seconds. Rounds stopped earlier have no known target.</li>
@@ -479,7 +487,6 @@ function draw() {
   const now = page();
   document.querySelectorAll("nav a").forEach((a) => a.hash === "#" + now ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   teamSel.parentElement.hidden = now === "drill" || now === "proof";
-  $("#team-label").textContent = now === "setups" ? "Team" : "Attacking team";
   mapSel.parentElement.hidden = now === "proof";
   PAGES[now]();
 }

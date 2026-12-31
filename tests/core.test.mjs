@@ -5,7 +5,7 @@ import {
   read, push, title, pct, sheet, ownHabits, sheetScore, startHere, reportCardLines, listHabitSummary, whatIf,
   sheetIsHome, sheetIntro, sheetIfLabel, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions, sheetSampleLabel, sheetIsOld, outline,
-  shortName, possessive, calibrationSummary, finalTestSummary, finalTestDetails, openingSheet, range, hiddenNote, defaultSheetMap, liveOptions,
+  shortName, possessive, calibrationSummary, finalTestSummary, finalTestDetails, setupTeams, openingSheet, range, hiddenNote, defaultSheetMap, liveOptions,
   setupHeat, setupAbilities, setupStats, setupCoverSummary, setupTitle, setupAgentCheck, gadgetName,
   busiestSetupSpots,
 } from "../web/core.js";
@@ -213,8 +213,8 @@ assert.equal(sheetTitle({ name: "Other team" }, "lotus"), "Other team's habits o
 assert.match(shell, /<title>Rival Report<\/title>/);
 assert.match(shell, /<h1>Rival Report<\/h1>/);
 assert.match(shell, /Know their habits, and which to trust\./);
-assert.match(shell, />Habit sheet<\/a>/);
-assert.match(shell, /<a href="#sheet">Habit sheet<\/a><a href="#setups">Setups<\/a><a href="#report">Report<\/a>/);
+assert.match(shell, />Habits<\/a>/);
+assert.match(shell, /<a href="#sheet">Habits<\/a><a href="#setups">Setups<\/a><a href="#report">Report<\/a>/);
 assert.doesNotMatch(`${shell}\n${app}`, /First Tell|Tell sheet/);
 assert.match(app, /Rival Report/);
 assert.ok(app.includes("You got ${d.you} of ${m.drill.length} right. Rival Report got ${d.tool}."));
@@ -342,4 +342,7 @@ if (process.argv[3]) {
   const shared = JSON.parse(readFileSync(process.argv[3]));
   assert.deepEqual(sheet({ tells: shared.tells }).map((x) => x.ability), shared.expected);
 }
+// Teams are suggested only when the agent was played last time, widest gap first.
+const came = (id, gap, played) => ({ id, setups: gap ? [{ agent: "cypher", gap }] : [], last_match: { defense: played ? ["cypher"] : ["omen"] } });
+assert.deepEqual(setupTeams([came("small", 0.2, true), came("gone", 0.9, false), came("none", 0, true), came("big", 0.5, true)]).map((t) => t.id), ["big", "small"]);
 console.log("page logic ok");
