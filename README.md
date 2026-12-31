@@ -1,14 +1,25 @@
 # Rival Report
 
-Rival Report helps VALORANT coaches spot early utility habits that give away an attacking team's target site, then see whether those habits hold up in later matches.
+Rival Report helps VALORANT coaches prepare for the next opponent. It finds early utility habits that give away the site a team is about to attack, then shows which habits held up in later matches.
 
-**[Try the demo](https://first-tell.amplify.app)** or [watch the video](https://youtu.be/KYugbY1SlQA). An entry in the Cloud9 x JetBrains hackathon, category 1.
+**[Try the demo](https://rival-report.amplify.app)** or [watch the video](VIDEO). An entry in the Cloud9 x JetBrains hackathon, category 1. It was first submitted as First Tell.
 
-- **Habit sheet:** a one-page printout with up to three habits and a “What if?” comparison: lean on the read or play your normal defense. It uses past-round counts, not a forecast. Pick Cloud9 to see the same evidence from their side.
-- **Report:** pick a team and map. See every habit, how it did later, and the latest rounds to watch.
-- **Live read:** tap what you have seen this round and watch the odds move.
-- **Drill:** watch the first 20 seconds of real rounds and call the site against the tool.
-- **Proof:** how often Rival Report chose the right site in matches it did not use to build its read.
+![Habit sheet for one team on Haven](docs/habit-sheet.png)
+
+- **Habit sheet:** one printable page with up to three habits. For each: what you'll see, where to lean, what happens if you hold your normal defense, and how often the read was wrong. Pick Cloud9 and it shows what the team itself gives away.
+- **Report:** every habit for a team and map, whether it held up or faded, and the latest rounds to watch.
+- **Live read:** tap what a team has shown and watch the odds move. It is for match prep and review, not for use during a match.
+- **Drill:** watch the first 20 seconds of a real round and call the site against the tool.
+- **Proof:** the results below, with the gaps.
+
+## Does it work?
+
+| Test | Rounds | Rival Report | Team's usual site |
+|---|---|---|---|
+| Habit sheet, on matches hidden from it | 182 | 65% | 46% |
+| Live read, on later matches | 8,320 | 62% | 48% |
+
+For the first test, each team's newest quarter of matches was held back. The sheet's rule picked 58 habits from the older matches, and only then were the hidden ones counted. 182 rounds is a small sample, so read 65% as roughly 58 to 72%.
 
 ## Run it
 
@@ -38,7 +49,8 @@ The page uses the real data when it is there and falls back to the labelled samp
 4. A habit must show up in at least 6 rounds of a team's earlier matches and beat that team's usual split. It is then checked on the team's later matches, and the page says if it faded.
 5. The live read is a small softmax regression per map. Each sighting adds a visible number of points.
 6. The backtest learns from the earlier 70% of rounds and is scored on the rest. One test shuffles the sites and requires the edge to vanish.
-7. The Habit sheet is stricter. A habit needs to be right in at least half of its later rounds and beat the usual rate there by 15 points. Small samples are pulled toward the usual rate before ranking.
+7. The Habit sheet is stricter. A habit needs to be right in at least half of its later rounds and beat the usual rate there by 15 points. Small samples are pulled toward the usual rate, and habits with fewer than 5 later rounds always rank last and say so.
+8. The final test repeats that whole selection on the oldest 75% of each team's matches and scores it on the newest 25%. Tests check that changing a hidden round never changes which habits are chosen, and that the Python and page rules agree.
 
 Grouping of spots uses positions from all matches, but never the result of a round.
 
@@ -46,10 +58,10 @@ Site letters are in `firsttell/site_letters.json`, left to right as attackers se
 
 ## Built with JetBrains Junie
 
-Junie CLI wrote the Habit sheet in eight prompts, one commit each. The prompts, what it caught and what it missed are in [AI_SHOWCASE.md](AI_SHOWCASE.md). The rest of the project was written with Claude.
+Junie CLI wrote the Habit sheet, the final test, the Proof page and the options under each habit: 17 prompts, one commit each. The prompts, what it caught and what it missed are in [AI_SHOWCASE.md](AI_SHOWCASE.md). The data pipeline and the first version of the other pages were written with Claude.
 
 ## Data
 
-Match data is licensed for this hackathon only. It is never committed: `cache/` and `web/data/` are git-ignored, and a test checks this. The demo shows a few example rounds per habit and five drill rounds per map, about 1.3% of the rounds read. Match data provided by GRID, © GRID eSports GmbH and Riot Games, Inc. Ability positions © 2026 Cloud9 Esports, Inc. This project is not endorsed by Riot Games, Cloud9, JetBrains or GRID.
+Match data is licensed for this hackathon only. It is never committed: `cache/` and `web/data/` are git-ignored, and a test checks this. The demo shows a few example rounds per habit and five drill rounds per map, about 1.3% of the rounds read. Match data provided by GRID, © GRID eSports GmbH and Riot Games, Inc. Ability positions © 2026 Cloud9 Esports, Inc. Rival Report isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc. Not endorsed by Cloud9, JetBrains or GRID.
 
 The code is under the MIT licence.

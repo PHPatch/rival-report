@@ -21,7 +21,7 @@ const spot = (z) => state.map.zones[z].name.replace(/ \(\d+\)$/, "");
 const num = (n) => n.toLocaleString("en-US");
 const day = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 const evidenceNote = `<p class="quiet evidence-note">Every count comes from real rounds, and percentages are worked out from those counts. The data does not show why a team did something, or where players stood between events.</p>`;
-const whatIfBox = (tell, home = false) => `<section class="what-if" aria-label="What if you?"><h3>What if you...</h3>${whatIf(tell, state.map.sites, home)
+const whatIfBox = (tell, home = false) => `<section class="what-if" aria-label="${home ? "What rivals learn" : "Your options"}"><h3>${home ? "What rivals learn" : "Your options"}</h3>${whatIf(tell, state.map.sites, home)
   .map((row) => `<p><b>${esc(row.label)}:</b> ${esc(row.text)}</p>`).join("")}</section>`;
 const showMapLoadError = (mapId) => {
   main.querySelector(".load-error")?.remove();
@@ -397,7 +397,7 @@ try {
   }
   await pickMap(initialId, initialTeam);
   $("#foot").textContent = state.index.sample ? "Rival Report by PHPatch. Showing invented sample data."
-    : "Rival Report by PHPatch. Match data provided by GRID, © GRID eSports GmbH and Riot Games, Inc. Ability positions © 2026 Cloud9 Esports, Inc. Not endorsed by Riot Games, Cloud9, JetBrains or GRID. VALORANT is a trademark of Riot Games, Inc.";
+    : "Rival Report by PHPatch. Match data provided by GRID, © GRID eSports GmbH and Riot Games, Inc. Ability positions © 2026 Cloud9 Esports, Inc. Rival Report isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc. Not endorsed by Cloud9, JetBrains or GRID.";
   draw();
   if (!mapScanStarted) void scanMaps(initialId);
 } catch (err) {

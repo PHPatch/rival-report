@@ -41,8 +41,13 @@ def site_names(map_name: str, k: int) -> list[str]:
     return [f"{x} site" for x in letters] if len(letters) == k else SITE_WORDS[k]
 
 
+def plain(name: str) -> str:
+    """A team name without the feed's trailing "(2)"."""
+    return re.sub(r" \(\d+\)$", "", name)
+
+
 def display_teams(teams: list[dict]) -> list[dict]:
-    cleaned = [re.sub(r" \(\d+\)$", "", team["name"]) for team in teams]
+    cleaned = [plain(team["name"]) for team in teams]
     by_name: dict[str, list[int]] = defaultdict(list)
     for i, name in enumerate(cleaned):
         by_name[name.casefold()].append(i)
@@ -221,7 +226,7 @@ def pack_drill(r: dict, p: np.ndarray, prior: np.ndarray, frame: MapFrame) -> di
     marks = [{"t": c["t"], "what": c["ability"], "who": c["agent"],
               "at": np.round(frame.to_view(c["at"])[0], 3).tolist()}
              for c in r["casts"] if c["side"] == "attacker" and 0 <= c["t"] <= WINDOW and c["at"]]
-    return {"team": r["attack"]["name"], "vs": r["defend"]["name"], "date": r["date"],
+    return {"team": plain(r["attack"]["name"]), "vs": plain(r["defend"]["name"]), "date": r["date"],
             "n": r["n"], "site": r["site"], "marks": marks,
             "seen": [f"{a}@{z}" for a, z in sorted(r["seen"])],
             "prior": [float(v) for v in prior], "read": [round(float(v), 4) for v in p]}
@@ -273,7 +278,7 @@ def build(rounds: list[dict], out: Path, sample: bool) -> dict:
         teams_by_id = defaultdict(list)
         for r in by_map[name]:
             teams_by_id[r["attack"]["id"]].append(r)
-        tested = final_test(teams_by_id, len(m["sites"]))
+        tested = final_test(teams_by_id, len(m["sites"]), [z["name"] for z in m["zones"]])
         for key in ("habits", "rounds", "right", "expected"):
             final[key] += tested[key]
         (out / f"{name}.json").write_text(json.dumps(m, separators=(",", ":")))

@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from firsttell.build import build, display_teams, usable
+from firsttell.build import build, display_teams, plain, usable
 from firsttell.geometry import MapFrame, kmeans, name_zones
 from firsttell.ingest import RoundReader
 from firsttell.model import SiteModel, team_prior
@@ -208,8 +208,8 @@ def test_final_test_never_uses_held_back_rounds_to_choose_habits(monkeypatch):
     chosen = []
     select = tells.sheet_tells
 
-    def record_selection(candidates):
-        result = select(candidates)
+    def record_selection(candidates, *_):
+        result = select(candidates, *_)
         chosen.append([t["feature"] for t in result])
         return result
 
@@ -354,3 +354,15 @@ def test_only_small_excerpts_of_rounds(built):
     for t in tells:
         assert len(t["evidence"]) <= (3 if t["status"] == "held" else 0)
         assert len(t["dots"]) <= len(t["evidence"])
+
+
+def test_two_spots_with_the_same_name_count_once_in_the_final_test():
+    tells = [{"feature": ("smoke", z), "site": 0, "status": "held", "check": [9 - z, 10], "base_check": 0.4}
+             for z in (0, 1, 2)]
+    names = ["left lane", "left lane (2)", "middle"]
+    assert [t["feature"][1] for t in sheet_tells(tells, names)] == [0, 2]
+
+
+def test_drill_names_have_no_feed_suffix():
+    assert plain("Team (2)") == "Team"
+    assert plain("Team (GC)") == "Team (GC)"

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from math import comb
 
@@ -102,8 +103,10 @@ def find_tells(rounds: list[dict], league: dict, n_sites: int,
     return out
 
 
-def sheet_tells(tells: list[dict]) -> list[dict]:
-    """Apply the Habit sheet's qualification, sample-size priority and limit."""
+def sheet_tells(tells: list[dict], zone_names: list[str] | None = None) -> list[dict]:
+    """Apply the Habit sheet's qualification, sample-size priority and limit.
+
+    With zone names, two spots that read the same count once, as on the page."""
     eligible = []
     for tell in tells:
         right, rounds = tell["check"]
@@ -120,10 +123,18 @@ def sheet_tells(tells: list[dict]) -> list[dict]:
 
     eligible.sort(key=lambda t: (t["check"][1] < SHEET_MIN_ROUNDS,
                                  -score(t), -t["check"][1]))
+    if zone_names:
+        unique = {}
+        for tell in eligible:
+            ability, zone = tell["feature"]
+            spot = re.sub(r" \(\d+\)$", "", zone_names[int(zone)])
+            unique.setdefault((ability, tell["site"], spot), tell)
+        eligible = list(unique.values())
     return eligible[:SHEET_LIMIT]
 
 
-def final_test(rounds_by_team: dict[str, list[dict]], n_sites: int) -> dict:
+def final_test(rounds_by_team: dict[str, list[dict]], n_sites: int,
+               zone_names: list[str] | None = None) -> dict:
     """Evaluate sheet habits on each team's last quarter of whole matches."""
     totals = {"habits": 0, "rounds": 0, "right": 0, "expected": 0.0}
     for rounds in rounds_by_team.values():
@@ -143,7 +154,7 @@ def final_test(rounds_by_team: dict[str, list[dict]], n_sites: int) -> dict:
         analysis = [r for series in order[:confirm_end] for r in by_series[series]]
         held = [r for series in order[confirm_end:] for r in by_series[series]]
         tells = find_tells(analysis, {}, n_sites, found_series=found_series)
-        selected = sheet_tells(tells)
+        selected = sheet_tells(tells, zone_names)
         totals["habits"] += len(selected)
         for tell in selected:
             seen = [r for r in held if tell["feature"] in r["seen"]]

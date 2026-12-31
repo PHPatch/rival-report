@@ -1,20 +1,55 @@
-# How Junie built the Habit sheet
+# How we built Rival Report with Junie
 
-The first version of Rival Report (Report, Live read, Drill, Proof) was written with Claude, outside JetBrains tools. The Habit sheet was written by Junie CLI 26.12.2 with the free Junie Lite model, in eight prompts (`docs/junie/`), one commit each. Claude ran Junie and reviewed its work under PHPatch's direction. Junie only saw invented sample data.
+Junie CLI 26.12.2, with the free Junie Lite model, wrote the Habit sheet, the final test, the Proof page and the options under each habit. It took 17 prompts, one commit each. The data pipeline and the first version of the Report, Live read and Drill were written with Claude, outside JetBrains tools. Claude also ran Junie and reviewed its work under PHPatch's direction. Junie only saw invented sample data, because the match data licence doesn't let us share it.
 
-## What happened
+## Every prompt and its commit
 
-1. Prompts 1 to 3: the page, the "If you see / Expect / Do" lines, and the one-page print.
-2. Prompt 4 asked Junie to doubt its own numbers. It found that "Do" mixed early and later rounds while the rest of the sheet used later rounds only. It wrote a failing test, then fixed it.
-3. Prompt 5: our review on real matches found what Junie's missed. "3 of 3" outranked bigger samples, and a habit right less than half the time still said "Lean left".
-4. Prompt 6: the printed page was mostly empty, so the board now fills it.
-5. Prompt 7: we had set a bad rule ourselves. Habits that barely beat the usual rate made the sheet. A habit must now beat the usual rate by 15 points.
-6. Prompt 8: most pages have no habit to show, so Junie added a list that takes a coach straight to the ones that do.
+| Prompt | What it asked for | Diff |
+|---|---|---|
+| [1](docs/junie/p1.txt) | The Habit sheet page | [5012fca](https://github.com/PHPatch/rival-report/commit/5012fca) |
+| [2](docs/junie/p2.txt) | See, expect and do lines, with numbered spots | [4b66505](https://github.com/PHPatch/rival-report/commit/4b66505) |
+| [3](docs/junie/p3.txt) | One-page print | [d6cbac6](https://github.com/PHPatch/rival-report/commit/d6cbac6) |
+| [4](docs/junie/p4.txt) | Review your own numbers | [e69c88b](https://github.com/PHPatch/rival-report/commit/e69c88b) |
+| [5](docs/junie/p5.txt) | Fixes from our review | [07615ad](https://github.com/PHPatch/rival-report/commit/07615ad) |
+| [6](docs/junie/p6.txt) | Print and phone layout | [3ec7119](https://github.com/PHPatch/rival-report/commit/3ec7119) |
+| [7](docs/junie/p7.txt) | A stricter rule, and Cloud9's own page | [ef31a7d](https://github.com/PHPatch/rival-report/commit/ef31a7d) |
+| [8](docs/junie/p8.txt) | The list of teams and maps to start with | [da6fd78](https://github.com/PHPatch/rival-report/commit/da6fd78) |
+| [9](docs/junie/p9.txt) | A final test on hidden matches | [77b3d10](https://github.com/PHPatch/rival-report/commit/77b3d10) |
+| [10](docs/junie/p10.txt) | Small samples last and labelled | [8332671](https://github.com/PHPatch/rival-report/commit/8332671) |
+| [11](docs/junie/p11.txt) | Proof page, with numbers that agree | [86beb9d](https://github.com/PHPatch/rival-report/commit/86beb9d) |
+| [12](docs/junie/p12.txt) | A simpler Live read | [3f3ae89](https://github.com/PHPatch/rival-report/commit/3f3ae89) |
+| [13](docs/junie/p13.txt) | The new name | [352f300](https://github.com/PHPatch/rival-report/commit/352f300) |
+| [14](docs/junie/p14.txt) | Two options under each habit | [33d2fb9](https://github.com/PHPatch/rival-report/commit/33d2fb9) |
+| [15](docs/junie/p15.txt) | Strict judge review, ten fixes | [e99be14](https://github.com/PHPatch/rival-report/commit/e99be14) |
+| [16](docs/junie/p16.txt) | Plainer wording | [9ad340d](https://github.com/PHPatch/rival-report/commit/9ad340d) |
+| [17](docs/junie/p17.txt) | Clean team names | [ad3d856](https://github.com/PHPatch/rival-report/commit/ad3d856) |
 
-## What we would tell another team
+## Where Junie earned its place
 
-- Ask the agent to review its own numbers. It was our best prompt, and it cost one sentence.
-- Then check the page on real data yourself. Junie worked on invented teams, so it could not see that a tiny perfect sample would rank first in practice.
-- One prompt, one commit. When a rule turned out wrong, it was easy to see which prompt had set it.
+- **It doubted its own numbers.** Prompt 4 asked it to review the sheet as a skeptical coach. It found that the advice mixed early and later rounds while the rest of the sheet used later rounds only. It wrote a failing test, then fixed the code.
+- **It built the test that could have sunk the idea.** The sheet's "8 of 9 later rounds" helped choose the habit, so it was never independent proof. Prompt 9 asked for a final test on hidden matches, tests first. On the real matches it gave 65% against 46% for the team's usual site. Our own rough scripts, with other ways of splitting the matches, had given 58 to 70% against 44 to 48%.
+- **It worked test first when asked.** From the log of prompt 17, shortened:
 
-After Junie's last prompt we found one more gap by using the page: for some teams the Live read leans to a different site than the Habit sheet, because it learns from every team on the map. Claude added a line that says so. A later fix also gave the maps smooth outlines and real site letters.
+```text
+Updated tests/test_engine.py
+! pytest -q tests/test_engine.py::test_display_teams_clean_names_...
+  1 error in 0.66s
+Updated firsttell/build.py
+! pytest -q tests/test_engine.py::test_display_teams_clean_names_...
+  1 passed in 0.15s
+! pytest -q
+  29 passed in 2.80s
+```
+
+## What it got wrong, and how we caught it
+
+- **Real data showed what samples hid.** "3 of 3" outranked bigger samples, and some team names appeared twice. Junie's invented teams had neither problem.
+- **It never looked at the screen.** Prompt 12 added keyboard focus to the Live read. In a real browser the focus outline covered the map in black. Every test passed. Claude found it in a screenshot and fixed it, along with a cut-off table on phones.
+- **Our prompt was the bug, twice.** Prompt 7 replaced a rule we had set too soft. Prompt 14 asked for a "Counted" or "Calculated" label on every number. Junie did exactly that, and the page became hard to read. Prompt 16 took the labels out.
+
+## What we'd tell another team
+
+1. Ask the agent to review its own numbers. It was our best prompt, and it cost one sentence.
+2. Have the agent build the test that could prove you wrong, then publish the number and the sample size.
+3. Then look at the page yourself, on real data and on a phone. Passing tests say nothing about how it reads.
+4. One prompt, one commit. When a rule turns out wrong, you can see which prompt set it.
