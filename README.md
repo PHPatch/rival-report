@@ -4,7 +4,7 @@ Rival Report helps VALORANT coaches spot early utility habits that give away an 
 
 **[Try the demo](https://first-tell.amplify.app)** or [watch the video](https://youtu.be/KYugbY1SlQA). An entry in the Cloud9 x JetBrains hackathon, category 1.
 
-- **Habit sheet:** one page for the coach's folder. At most three habits: what you see, which site to expect, what to do. If nothing held up, it says so. Pick Cloud9 to see what they give away themselves.
+- **Habit sheet:** a one-page printout with up to three habits and a “What if?” comparison: lean on the read or play your normal defense. It uses past-round counts, not a forecast. Pick Cloud9 to see the same evidence from their side.
 - **Report:** pick a team and map. See every habit, how it did later, and the latest rounds to watch.
 - **Live read:** tap what you have seen this round and watch the odds move.
 - **Drill:** watch the first 20 seconds of real rounds and call the site against the tool.

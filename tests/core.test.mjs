@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   read, push, title, pct, sheet, ownHabits, sheetScore, startHere, sheetExpectation, whatIf,
-  sheetIsHome, sheetIntro, sheetIfLabel, sheetBreakAdvice, sheetEmptyMessage,
+  sheetIsHome, sheetIntro, sheetIfLabel, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions, sheetSampleLabel, sheetIsOld, outline,
   usualRateLabel, calibrationSummary, finalTestSummary, liveOptions,
 } from "../web/core.js";
@@ -29,6 +29,7 @@ assert.equal(usualRateLabel(0.46, "all rounds"), "Usually 46% in all rounds");
 assert.equal(calibrationSummary([
   [0.5, 100, 40, 60], [0.6, 100, 70, 65], [0.7, 30, 15, 18], [0.8, 19, 0, 18],
 ]), "Counted: It was too sure in 2 of 3 ranges with at least 20 rounds. Calculated: the largest gap was 20 percentage points.");
+assert.equal(calibrationSummary([]), "Counted: No ranges had at least 20 rounds to check calibration.");
 assert.equal(finalTestSummary({ habits: 2, rounds: 10, right: 7, expected: 4.2 }),
   "Counted: 2 habits from the Habit sheet; the predicted site was hit in 7 of 10 held-back rounds. Calculated: 70% right, compared with each team's usual site rate of 42%. The held-back matches were not used to choose the habits.");
 assert.equal(finalTestSummary({ habits: 0, rounds: 0, right: 0, expected: 0 }), "");
@@ -92,12 +93,23 @@ assert.deepEqual(whatIf({ site: 0, check: [4, 5], base_check: 0.4 }, ["Left site
 ]);
 assert.equal(whatIf({ site: 1, check: [2, 5], base_check: 0.25 }, ["Left site", "Right site"])[2].text,
   "it missed in 3 of 5 rounds, so keep one player home.");
+assert.equal(whatIf({ site: 0, check: [0, 1], base_check: 0.5 }, ["Left site", "Right site"])[2].text,
+  "it missed in 1 of 1 round, so keep one player home.");
+assert.equal(whatIf({ site: 0, status: "faded", check: [2, 5], base_check: 0.4 }, ["Left site", "Right site"])[0].label,
+  "Past lean left");
+assert.equal(whatIf({ site: 0, status: "new", check: [0, 0], base_check: 0.4 }, ["Left site", "Right site"])[0].label,
+  "Unconfirmed lean left");
 assert.deepEqual(whatIf({ site: 0, check: [2, 2], base_check: 0.5 }, ["Left site", "Right site"])[2], {
   label: "If the read is wrong", kind: "Counted", text: "it has not missed yet, but 2 rounds is not many.",
 });
 assert.deepEqual(whatIf({ site: 0, check: [1, 1], base_check: 0.5 }, ["Left site", "Right site"])[2], {
   label: "If the read is wrong", kind: "Counted", text: "it has not missed yet, but 1 round is not many.",
 });
+assert.deepEqual(whatIf({ site: 0, check: [0, 0], base_check: 0.5 }, ["Left site", "Right site"]), [
+  { label: "Lean left", kind: "Counted", text: "there are no later rounds to check this against." },
+  { label: "Play your normal defense", kind: "Calculated", text: "they go to Left site 50% of the time anyway." },
+  { label: "If the read is wrong", kind: "Counted", text: "there are no later rounds to count misses in." },
+]);
 assert.deepEqual(whatIf({ site: 0, check: [4, 5], base_check: 0.4 }, ["Left site", "Right site"], true), [
   { label: "If they notice", kind: "Counted", text: "the read would have been right in 4 of 5 later rounds." },
   { label: "If you change it up", kind: "Calculated", text: "we went to Left site 40% of the time anyway." },
@@ -112,13 +124,9 @@ assert.equal(sheetIsOld({ to: "2026-04-01" }, "2026-12-31"), false);
 assert.equal(sheetIsHome({ name: "Cloud9 Academy" }), true);
 assert.equal(sheetIfLabel({ name: "Cloud9 Academy" }), "If we show:");
 assert.equal(sheetIfLabel({ name: "Other team" }), "If you see:");
-assert.equal(sheetBreakAdvice({ name: "Cloud9 Academy" }, [{}]),
-  "Break the habit: show these, then go somewhere else at least once a half.");
-assert.equal(sheetBreakAdvice({ name: "Cloud9 Academy" }, []), "");
-assert.equal(sheetBreakAdvice({ name: "Other team" }, [{}]), "");
-assert.equal(sheetEmptyMessage({ name: "Cloud9 Academy", matches: 12 }), "No clear habit found in 12 matches.");
-assert.equal(sheetEmptyMessage({ name: "Cloud9 Academy", matches: 1 }), "No clear habit found in 1 match.");
-assert.equal(sheetEmptyMessage({ name: "Other team" }), "Nothing they do early is worth acting on. Hold your default.");
+assert.equal(sheetEmptyMessage({ name: "Cloud9 Academy", matches: 12 }), "No clear habit found. Counted: 12 matches.");
+assert.equal(sheetEmptyMessage({ name: "Cloud9 Academy", matches: 1 }), "No clear habit found. Counted: 1 match.");
+assert.equal(sheetEmptyMessage({ name: "Other team" }), "No early habit passed the sheet rule. Keep your normal defense.");
 assert.equal(sheetTitle({ name: "Cloud9 Academy" }, "ascent"), "Our habits on Ascent: what we give away");
 assert.equal(sheetTitle({ name: "Other team" }, "lotus"), "Other team's habits on Lotus");
 assert.match(shell, /<title>Rival Report<\/title>/);
@@ -127,17 +135,32 @@ assert.match(shell, /Which of your opponent's habits will still be true next mat
 assert.match(shell, />Habit sheet<\/a>/);
 assert.doesNotMatch(`${shell}\n${app}`, /First Tell|Tell sheet/);
 assert.match(app, /Rival Report/);
-assert.ok(app.includes("You got ${d.you} of ${m.drill.length} right. Rival Report got ${d.tool}."));
+assert.ok(app.includes("Counted: You got ${d.you} of ${m.drill.length} right. Rival Report got ${d.tool}."));
 assert.equal([...app.matchAll(/whatIfBox\(x,/g)].length, 2);
 assert.match(app, /t\.tells\.map\(\(x, i\) => card\(x, i, t\)\)/);
 assert.match(app, /function card\(x, i, team\)/);
 assert.equal([...app.matchAll(/\$\{evidenceNote\}/g)].length, 3);
 assert.match(app, /Counted = straight from rounds; Calculated = a rate or an average\./);
 assert.match(app, /The data does not show why a team did something, or where players stood between events\./);
+assert.doesNotMatch(app, /Break the habit: show these/);
+assert.match(app, /role="alert"/);
+assert.match(app, /tabindex="0" role="region" aria-label="Latest habit rounds"/);
+assert.match(app, /role="\$\{interactive \? "group" : "img"\}"/);
+assert.match(app, /Some other map files could not be loaded/);
+assert.match(app, /Could not load \$\{title\(mapId\)\} map data/);
+assert.match(app, /Calculated: \$\{Math\.round\(p\[s\] \* 100\)\}%/);
+assert.match(app, /Counted: You got \$\{d\.you\} of \$\{m\.drill\.length\}/);
+assert.match(app, /Calculated: A blind call is correct 50% of the time on a two-site map and about 33% on a three-site map\./);
+const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+assert.match(readme, /“What if\?” comparison/i);
+assert.doesNotMatch(readme, /what to do/i);
 const phoneRules = style.slice(style.indexOf("@media(max-width:600px)"), style.indexOf("@media(prefers-reduced-motion"));
 assert.match(phoneRules, /\.what-if/);
+assert.match(style, /nav\{[^}]*flex-wrap:wrap/);
+assert.match(style, /\.tell \.top\{[^}]*flex-wrap:wrap/);
 assert.match(style, /\.board svg\{[^}]*height:2\.8in/s);
 assert.match(style, /\.what-if\{[^}]*font-size:8pt/s);
+assert.doesNotMatch(style, /\.sheet-meta,\.two,\.board,footer\{break-inside:avoid\}/);
 assert.doesNotMatch(app, /advice\(/);
 const sameSpot = [habit("one", "held", 8, 10, 0.5, 0), habit("two", "held", 7, 10, 0.5, 0)];
 assert.equal(sheetMarkerPositions(sameSpot, [{ at: [0.5, 0.5] }])[0].x,

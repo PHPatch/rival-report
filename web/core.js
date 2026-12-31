@@ -49,7 +49,7 @@ export function calibrationSummary(bins, minRounds = 20) {
   const overconfident = measured
     .map(([, rounds, right, confidence]) => 100 * (confidence - right) / rounds)
     .filter((gap) => gap > 0);
-  if (!measured.length) return `No ranges had at least ${minRounds} rounds to check calibration.`;
+  if (!measured.length) return `Counted: No ranges had at least ${minRounds} rounds to check calibration.`;
   const largest = overconfident.length ? Math.max(...overconfident) : 0;
   const gap = Math.round(largest * 10) / 10;
   const displayGap = Number.isInteger(gap) ? gap : gap.toFixed(1);
@@ -140,13 +140,19 @@ export function whatIf(tell, sites, home = false) {
   const site = sites[tell.site];
   const lean = site.toLowerCase().replace(" site", "").replace(/^[abc]$/, (m) => m.toUpperCase());
   const missed = rounds - right;
+  const noLaterRounds = rounds <= 0;
+  const leanLabel = tell.status === "faded" ? `Past lean ${lean}`
+    : tell.status === "new" ? `Unconfirmed lean ${lean}`
+      : home ? "If they notice" : `Lean ${lean}`;
   return [
     {
-      label: home ? "If they notice" : `Lean ${lean}`,
+      label: leanLabel,
       kind: "Counted",
-      text: home
-        ? `the read would have been right in ${right} of ${rounds} later rounds.`
-        : `would have been right in ${right} of ${rounds} later rounds.`,
+      text: noLaterRounds
+        ? "there are no later rounds to check this against."
+        : home
+          ? `the read would have been right in ${right} of ${rounds} later rounds.`
+          : `would have been right in ${right} of ${rounds} later rounds.`,
     },
     {
       label: home ? "If you change it up" : "Play your normal defense",
@@ -158,7 +164,9 @@ export function whatIf(tell, sites, home = false) {
     {
       label: home ? "If they read it wrong" : "If the read is wrong",
       kind: "Counted",
-      text: missed
+      text: noLaterRounds
+        ? "there are no later rounds to count misses in."
+        : missed
         ? `${home ? "they" : "it"} missed in ${missed} of ${rounds} ${rounds === 1 ? "round" : "rounds"}, so keep one player home.`
         : `it has not missed yet, but ${rounds} ${rounds === 1 ? "round is" : "rounds is"} not many.`,
     },
@@ -172,14 +180,11 @@ export function sheetIntro(window) {
 
 export const sheetIsHome = (team) => team?.name?.startsWith("Cloud9") ?? false;
 export const sheetIfLabel = (team) => sheetIsHome(team) ? "If we show:" : "If you see:";
-export const sheetBreakAdvice = (team, tells) => sheetIsHome(team) && tells.length
-  ? "Break the habit: show these, then go somewhere else at least once a half."
-  : "";
 export const sheetEmptyMessage = (team) => {
   const matches = team?.matches ?? 0;
   return sheetIsHome(team)
-    ? `No clear habit found in ${matches} ${matches === 1 ? "match" : "matches"}.`
-    : "Nothing they do early is worth acting on. Hold your default.";
+    ? `No clear habit found. Counted: ${matches} ${matches === 1 ? "match" : "matches"}.`
+    : "No early habit passed the sheet rule. Keep your normal defense.";
 };
 export const sheetTitle = (team, map) => sheetIsHome(team)
   ? `Our habits on ${title(map)}: what we give away`

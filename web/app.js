@@ -1,6 +1,6 @@
 import {
   read, best, push, pct, title, sheet, whatIf, ownHabits, startHere, sheetExpectation,
-  sheetIsHome, sheetIntro, sheetIfLabel, sheetBreakAdvice, sheetEmptyMessage,
+  sheetIsHome, sheetIntro, sheetIfLabel, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions, sheetSampleLabel, sheetIsOld, outline,
   usualRateLabel, calibrationSummary, finalTestSummary, liveOptions,
 } from "./core.js";
@@ -8,7 +8,7 @@ import {
 const $ = (s) => document.querySelector(s);
 const main = $("#main"), mapSel = $("#map"), teamSel = $("#team");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const state = { base: "data", index: null, map: null, team: null, open: 0, seen: [], zone: null, drill: null, showAllStart: false, showAllFeatures: false };
+const state = { base: "data", index: null, map: null, team: null, open: 0, seen: [], zone: null, drill: null, showAllStart: false, showAllFeatures: false, mapScanFailed: false };
 let ticker = 0;
 const loadedMaps = new Map(), mapLoads = new Map();
 let mapScanStarted = false, mapScanReady = false;
@@ -23,6 +23,14 @@ const day = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { mont
 const evidenceNote = `<div class="quiet evidence-note"><p>Counted = straight from rounds; Calculated = a rate or an average.</p><p>These comparisons use past rounds, not a simulation. The data does not show why a team did something, or where players stood between events.</p></div>`;
 const whatIfBox = (tell, home = false) => `<section class="what-if" aria-label="What if?"><h3>What if?</h3>${whatIf(tell, state.map.sites, home)
   .map((row) => `<p><span class="kind">${row.kind}:</span> <b>${esc(row.label)}:</b> ${esc(row.text)}</p>`).join("")}</section>`;
+const showMapLoadError = (mapId) => {
+  main.querySelector(".load-error")?.remove();
+  const message = document.createElement("p");
+  message.className = "load-error";
+  message.setAttribute("role", "alert");
+  message.textContent = `Could not load ${title(mapId)} map data. Check that its JSON file is present and valid, then try again.`;
+  main.prepend(message);
+};
 
 async function load(path) {
   const r = await fetch(path);
@@ -49,13 +57,14 @@ async function scanMaps(initialId) {
   if (mapScanStarted) return;
   mapScanStarted = true;
   const otherIds = state.index.maps.map((item) => item.id).filter((id) => id !== initialId);
-  await Promise.allSettled(otherIds.map(loadMap));
+  const results = await Promise.allSettled(otherIds.map(loadMap));
+  state.mapScanFailed = results.some((result) => result.status === "rejected");
   mapScanReady = true;
   if (page() === "sheet") draw();
 }
 
 /* ---------- board ---------- */
-function board(inside = "", note = "") {
+function board(inside = "", note = "", interactive = false) {
   const m = state.map, s = 1 / m.grid;
   m.floor ??= [outline(m.sketch, m.grid), outline(m.sketch, m.grid, 3, 1.4, 40)];
   const floor = `<path d="${m.floor[0]}" fill="var(--floor)" fill-rule="evenodd" stroke="var(--wall)" stroke-width=".0045" stroke-linejoin="round"/><path d="${m.floor[1]}" fill="var(--busy)" fill-rule="evenodd"/>`;
@@ -68,7 +77,7 @@ function board(inside = "", note = "") {
   }).join("");
   const [sx, sy] = m.start_at;
   const ys = m.sketch.map((q) => q[1] * s), top = Math.min(...ys, ...m.site_at.map((q) => q[1] - 0.06)) - 0.03, tall = Math.max(...ys, sy + 0.03) + 0.05 - top;
-  return `<div class="board"><svg viewBox="0 ${top} 1 ${tall}" role="img" aria-label="Sketch of ${esc(m.map)} from the attackers' side">
+  return `<div class="board"><svg viewBox="0 ${top} 1 ${tall}" role="${interactive ? "group" : "img"}" aria-label="Sketch of ${esc(m.map)} from the attackers' side">
     ${floor}<text x="${sx}" y="${sy + 0.05}" font-size=".026" font-weight="600" text-anchor="middle" style="paint-order:stroke;stroke:#fff;stroke-width:.012px;stroke-linejoin:round">Attackers start</text>
     ${sites}${inside}</svg><p>${note}</p></div>`;
 }
@@ -90,8 +99,8 @@ function report() {
   const head = !t.tells.length ? `No clear early habits for ${esc(t.name)} on ${title(m.map)}`
     : `${esc(t.name)}'s early habits on ${title(m.map)}`;
   main.innerHTML = `<h2>${head}</h2>
-    <p class="lead">${t.tells.length ? `Counted: ${t.tells.length} early ${t.tells.length === 1 ? "habit" : "habits"} point to a site in the first ${state.index.window} seconds; Counted: ${live} held up in later matches.` : `No early habit was strong enough to include.`}
-    Counted: ${t.rounds} attack rounds in ${t.matches} matches, ${day(t.from)} to ${day(t.to)}.</p>${evidenceNote}
+    <p class="lead">${t.tells.length ? `Counted: ${t.tells.length} early ${t.tells.length === 1 ? "habit" : "habits"} found, ${live} held up in later matches, from ${t.rounds} attack rounds across ${t.matches} matches.` : `No early habit was strong enough to include.`}
+    ${day(t.from)} to ${day(t.to)}.</p>${evidenceNote}
     <div class="two">${board(dots, note)}<section>
       <h3>Sites they hit across all rounds <span class="kind">Calculated</span></h3>${splitBar(t.split.map((v) => v / sum))}
       ${t.tells.length ? `<h3>What to look for</h3>` : `<p>With this many rounds, nothing they do early points to one site clearly enough. That is a real answer: hold your default.</p>`}
@@ -117,7 +126,8 @@ function startHereSection(entries) {
   return `<section class="start-here"><h3>Habits that held up, by team and map</h3>
     ${mapScanReady ? entries.length ? `<ol class="start-list">${links}</ol>` : `<p class="quiet">No clear habits found across the available maps.</p>`
       : `<p class="quiet">Looking through the other maps...</p>${entries.length ? `<ol class="start-list">${links}</ol>` : ""}`}
-    ${mapScanReady && entries.length > 8 && !state.showAllStart ? `<button class="act" id="show-all-start" type="button">Show all ${num(entries.length)}</button>` : ""}
+    ${state.mapScanFailed ? `<p class="quiet" role="alert">Some other map files could not be loaded; this cross-map list may be incomplete.</p>` : ""}
+    ${mapScanReady && entries.length > 8 && !state.showAllStart ? `<button class="act" id="show-all-start" type="button">Show all (Counted: ${num(entries.length)})</button>` : ""}
   </section>`;
 }
 
@@ -127,7 +137,6 @@ function tellSheet() {
   const tells = sheet(t, state.map.zones);
   const entries = startHere([...loadedMaps.values()]);
   const home = sheetIsHome(t);
-  const breakAdvice = sheetBreakAdvice(t, tells);
   const sum = t.split.reduce((a, b) => a + b, 0);
   const markers = sheetMarkerPositions(tells, state.map.zones).map((mark, i) => {
     const name = sheetSpotLabel(tells[i], tells, state.map.zones, i);
@@ -144,7 +153,6 @@ function tellSheet() {
     </dl>
     ${evidenceNote}
     ${tells.length ? `<p class="lead">${esc(sheetIntro(state.index.window))}</p>` : ""}
-    ${breakAdvice ? `<p class="lead">${esc(breakAdvice)}</p>` : ""}
     ${tells.length ? `<div class="two">${board(markers, "The numbers show where each habit happens.")}<ol class="sheet">${tells.map((x, i) => `<li>
       <div>
         <span><b>${i + 1}. ${sheetIfLabel(t)}</b> ${esc(title(x.ability))}${who(x.ability) ? ` (${esc(who(x.ability))})` : ""} in the ${esc(sheetSpotLabel(x, tells, state.map.zones, i))}.</span>
@@ -179,8 +187,8 @@ function card(x, i, team) {
     <span class="where">${spot(x.zone)}. ${x.kind === "team" ? "This team's own habit" : x.league[1] < 20 ? "Few other teams use it here" : "Other teams show it too"}.</span>
     <span class="top" style="margin-top:8px"><b style="color:${colour(x.site)}">Counted: ${word(x.site)}, ${k} of ${n} rounds</b><span>Calculated: ${pct(k, n)}%</span></span>
     <span class="meter" style="display:block"><i style="width:${pct(k, n)}%;background:${colour(x.site)}"></i><u style="left:${Math.round(x.base * 100)}%"></u></span>
-    <span class="facts"><span>Calculated: ${usualRateLabel(x.base, "earlier matches")}</span><span>${league}</span><span>Later matches (Counted): ${x.check[1] ? `${x.check[0]} of ${x.check[1]}` : "none yet"}</span></span>
-  </button>${open ? `<div class="more">${whatIfBox(x, sheetIsHome(team))}${x.evidence.length ? `<h3>Latest rounds to watch</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Against</th><th>Round (Counted)</th><th>Seen at (Counted seconds)</th><th>Planted</th></tr></thead><tbody>
+    <span class="facts"><span>Calculated: ${usualRateLabel(x.base, "earlier matches")}</span><span>${league}</span><span>Later matches (Counted): ${x.check[1] ? `${x.check[0]} of ${x.check[1]}` : "none yet"}</span>${x.check[1] < 5 ? `<span>Small sample</span>` : ""}</span>
+  </button>${open ? `<div class="more">${whatIfBox(x, sheetIsHome(team))}${x.evidence.length ? `<h3>Latest rounds to watch</h3><div class="scroll" tabindex="0" role="region" aria-label="Latest habit rounds"><table><thead><tr><th>Date</th><th>Against</th><th>Round (Counted)</th><th>Seen at (Counted seconds)</th><th>Planted</th></tr></thead><tbody>
     ${x.evidence.map((r) => `<tr><td>${day(r[0])}</td><td>${esc(r[1])}</td><td>${r[2]}</td><td>${r[3]} s</td><td style="color:${colour(r[4])};font-weight:600">${word(r[4])}</td></tr>`).join("")}</tbody></table></div>` : ""}</div>` : ""}`;
 }
 
@@ -197,15 +205,15 @@ function live() {
     const on = state.seen.some((f) => f.endsWith("@" + i));
     return at(i).length ? `<g class="zone" data-z="${i}" tabindex="0" role="button" aria-pressed="${i === z}" aria-label="${esc(q.name)}"><circle cx="${q.at[0]}" cy="${q.at[1]}" r=".034" fill="${on ? "var(--ink)" : "#fff"}" fill-opacity="${on ? 1 : 0.85}" stroke="${i === z ? "var(--ink)" : "#7d8a97"}" stroke-width="${i === z ? 0.008 : 0.004}"/></g>` : "";
   }).join("");
-  main.innerHTML = `<h2>${state.seen.length ? `${Math.round(p[s] * 100)}% ${inline(s)}` : "What have you seen so far?"}</h2>
+  main.innerHTML = `<h2>${state.seen.length ? `Calculated: ${Math.round(p[s] * 100)}% ${inline(s)}` : "What have you seen so far?"}</h2>
     <p class="lead">Tap a spot on the board, then choose an ability ${esc(t.name)} used there in the first ${state.index.window} seconds.</p>
     <p class="quiet">For match prep and review. Not for use during a match.</p>
-    <div class="two">${board(dots, "Every circle is a spot attackers use early.")}<section>${splitBar(p)}
+    <div class="two">${board(dots, "Every circle is a spot attackers use early.", true)}<section><h3>Calculated site shares</h3>${splitBar(p)}
       <p class="quiet">The read starts with the sites this team usually hits across all rounds. Each sighting updates the odds.</p>
       ${z === null ? "" : `<h3 id="live-abilities-title">Choose an ability used in the ${spot(z)}</h3><div class="chips" id="live-abilities" aria-labelledby="live-abilities-title">${choices.features.map((f) => `<button type="button" data-f="${esc(f)}">${esc(title(f.split("@")[0]))}</button>`).join("") || `<span class="quiet">Everything here is already added.</span>`}${choices.hasMore ? `<button type="button" id="show-all" aria-controls="live-abilities">Show all</button>` : ""}</div>`}
-      ${ownHabits(t, state.seen, m.zones).map((x) => `<p class="own"><b>Their habit sheet:</b> When ${esc(t.name)} used ${title(x.ability)} here, they hit ${word(x.site)} in ${x.check[0]} of ${x.check[1]} later rounds.${x.site === s ? "" : ` The live read leans ${word(s)} because it includes every team's match history on this map.`}</p>`).join("")}
+      ${ownHabits(t, state.seen, m.zones).map((x) => `<p class="own"><b>Their habit sheet:</b> When ${esc(t.name)} used ${title(x.ability)} here, Counted: they hit ${word(x.site)} in ${x.check[0]} of ${x.check[1]} later rounds.${x.site === s ? "" : ` The live read leans ${word(s)} because it includes every team's match history on this map.`}</p>`).join("")}
       <h3>So far this round</h3>
-      ${state.seen.length ? `<ul class="seen">${state.seen.map((f) => { const [a, i] = f.split("@"), d = push(m.model, t.prior, state.seen, f).points; return `<li><span>${title(a)}, ${spot(i)}<br><span class="quiet">${d === 0 ? "No real change" : `${d > 0 ? "Adds" : "Takes away"} ${Math.abs(d)} percentage ${Math.abs(d) === 1 ? "point" : "points"}`}</span></span><button type="button" data-x="${esc(f)}" aria-label="Remove ${esc(title(a))} at ${esc(spot(i))}">Remove</button></li>`; }).join("")}</ul><button class="act" id="clear">Next round</button>` : `<p class="quiet">Nothing yet.</p>`}
+      ${state.seen.length ? `<ul class="seen">${state.seen.map((f) => { const [a, i] = f.split("@"), d = push(m.model, t.prior, state.seen, f).points; return `<li><span>${title(a)}, ${spot(i)}<br><span class="quiet">${d === 0 ? "No real change" : `Calculated: ${d > 0 ? "Adds" : "Takes away"} ${Math.abs(d)} percentage ${Math.abs(d) === 1 ? "point" : "points"}`}</span></span><button type="button" data-x="${esc(f)}" aria-label="Remove ${esc(title(a))} at ${esc(spot(i))}">Remove</button></li>`; }).join("")}</ul><button class="act" id="clear">Next round</button>` : `<p class="quiet">Nothing yet.</p>`}
     </section></div>`;
   main.querySelectorAll(".zone").forEach((g) => {
     const go = () => {
@@ -252,7 +260,7 @@ function drill() {
   state.drill ??= { i: 0, you: 0, tool: 0, t: 0, call: null, running: false };
   const d = state.drill;
   if (d.i >= m.drill.length) {
-    main.innerHTML = `<h2>You got ${d.you} of ${m.drill.length} right. Rival Report got ${d.tool}.</h2>
+    main.innerHTML = `<h2>Counted: You got ${d.you} of ${m.drill.length} right. Rival Report got ${d.tool}.</h2>
       <p class="lead">These rounds come from later matches Rival Report did not use to make its read.</p>
       <button class="act main" id="again">Play again</button>`;
     $("#again").addEventListener("click", () => { state.drill = null; drill(); });
@@ -260,13 +268,13 @@ function drill() {
   }
   const q = m.drill[d.i], done = d.call !== null, s = best(q.read);
   main.innerHTML = `<h2>${done ? (d.call === q.site ? "Right" : "Not this time") + `. They planted at the ${inline(q.site)}.` : "Which site are they going to hit?"}</h2>
-    <p class="lead">${esc(q.team)} attacking ${esc(q.vs)}, ${day(q.date)}, round ${q.n}. Round ${d.i + 1} of ${m.drill.length} in this drill.</p>
+    <p class="lead">${esc(q.team)} attacking ${esc(q.vs)}, ${day(q.date)}. Counted: match round ${q.n}; drill position ${d.i + 1} of ${m.drill.length}.</p>
     <div class="two">${board(`<g id="marks"></g>`, `<span id="clock"></span>`)}<section>
-      ${done ? `<h3>Rival Report read</h3>${splitBar(q.read)}<p>${s === q.site ? "It got this one right" : "It got this one wrong"}, with ${Math.round(q.read[s] * 100)}% on the ${inline(s)}.</p>` : ""}
+      ${done ? `<h3>Rival Report read <span class="kind">Calculated</span></h3>${splitBar(q.read)}<p>${s === q.site ? "It got this one right" : "It got this one wrong"}, with Calculated: ${Math.round(q.read[s] * 100)}% on the ${inline(s)}.</p>` : ""}
       ${done ? `<p><button class="act main" id="next">${d.i + 1 === m.drill.length ? "See your score" : "Next round"}</button></p>`
         : d.running || d.t ? `<div class="calls">${m.sites.map((w, i) => `<button class="act" data-c="${i}" style="background:${colour(i)}">${w}</button>`).join("")}</div><p class="quiet">Call it as early as you dare. Keys 1 to ${m.sites.length} work too.</p>`
         : `<p>Watch the first ${state.index.window} seconds of utility, then call the site.</p><p><button class="act main" id="go">Start the round</button></p>`}
-      <ol id="cues" class="cues"></ol><div class="score"><span><b>${d.you}</b>You</span><span><b>${d.tool}</b>Rival Report</span></div></section></div>`;
+      <ol id="cues" class="cues"></ol><div class="score"><span><b>Counted: ${d.you}</b>You</span><span><b>Counted: ${d.tool}</b>Rival Report</span></div></section></div>`;
   paint(q);
   $("#go")?.addEventListener("click", () => { d.running = true; drill(); run(q); });
   $("#next")?.addEventListener("click", () => { d.i++; d.t = 0; d.call = null; drill(); $("#go")?.focus(); });
@@ -323,7 +331,7 @@ function proof() {
     <p class="lead">Counted: Rival Report was right in ${t.right.toLocaleString("en-US")} of ${t.n.toLocaleString("en-US")} later rounds. Calculated: ${pct(t.right, t.n)}% right, versus the team's usual site rate from earlier matches of ${pct(h.right, h.n)}%. Rival Report uses each map's earlier Calculated: 70% of rounds to make its read; these later rounds were not used to fit it.</p>${evidenceNote}
     <div class="proof">
       <section><h3>Calling the site at ${x.window} seconds</h3><div class="bars">${bar("Team's usual site in earlier matches", pct(h.right, h.n))}${bar("Rival Report", pct(t.right, t.n), 1)}</div>
-        <p class="quiet">Both guess on the same rounds. Some maps have three sites, so a blind guess is right less than half the time.</p></section>
+        <p class="quiet">Both guess on the same rounds. Calculated: A blind call is correct 50% of the time on a two-site map and about 33% on a three-site map.</p></section>
       <section><h3>When it says a number, does it mean it?</h3><table><thead><tr><th>Calculated: It said</th><th>Counted: Rounds</th><th>Calculated: It was right</th></tr></thead><tbody>
         ${p.bins.filter((b) => b[1] >= 20).map((b) => `<tr><td>${Math.round((100 * b[3]) / b[1])}%</td><td>${b[1].toLocaleString("en-US")}</td><td>${pct(b[2], b[1])}%</td></tr>`).join("")}</tbody></table><p class="quiet">${calibrationSummary(p.bins)}</p></section>
       <section><h3>Do habits last?</h3><p>Each habit is found in a team's earlier matches, then checked in its later ones.</p>${later(tm, "A team's own habits")}${later(mp, "Habits shared across teams")}
@@ -363,8 +371,9 @@ async function pickMap(id, team) {
 }
 mapSel.addEventListener("change", async () => {
   const current = state.map?.map;
+  const requested = mapSel.value;
   try { await pickMap(mapSel.value, state.team?.id); draw(); }
-  catch { mapSel.value = current; }
+  catch { mapSel.value = current; showMapLoadError(requested); }
 });
 teamSel.addEventListener("change", () => { pickTeam(teamSel.value); draw(); });
 addEventListener("hashchange", () => { draw(); scrollTo(0, 0); });
@@ -383,6 +392,6 @@ try {
   draw();
   void scanMaps(initialId);
 } catch (err) {
-  main.innerHTML = `<h2>The data files did not load</h2><p>Run <code>python -m firsttell.build --sample</code>, then serve the <code>web</code> folder.</p>`;
+  main.innerHTML = `<h2>The data files did not load</h2><p role="alert">Check that the data index and selected map JSON files are present and valid. For sample data, run <code>python -m firsttell.build --sample</code>, then serve the <code>web</code> folder.</p>`;
   console.error(err);
 }
