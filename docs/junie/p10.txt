@@ -1,0 +1,7 @@
+Small samples must not lead. Tests first, then the change:
+1. In sheet() and startHere() in web/core.js, habits with fewer than 5 later rounds always come after habits with 5 or more.
+2. The list of teams and maps must also say "Small sample" for those habits, as the sheet does.
+3. Two habits on one sheet can read the same ("Dark Cover (Omen) in the left lane, halfway"). Keep only the stronger one when ability, site and spot name match.
+4. If a team's last match is more than 9 months before the newest match in the data, the sheet says "Old data: last match <date>." under the title.
+5. The sheet's intro must not call the later rounds a test. Say: "Up to three habits from the first 20 seconds. Each one passed a check on later matches."
+Run all tests. Don't commit.

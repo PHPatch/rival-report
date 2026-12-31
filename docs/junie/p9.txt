@@ -1,0 +1,9 @@
+The Tell sheet has a fairness problem. A habit is found in a team's early matches, then only shown if it also did well in the later ones. So "8 of 9 later rounds" helped choose the habit. It is not an independent test.
+
+Add an honest final test in Python:
+1. In firsttell/tells.py write final_test(rounds_by_team, n_sites). For each team, order whole matches by date: first 50% to find habits, next 25% to confirm them, last 25% held back. Never split a match.
+2. Find and confirm with find_tells and exactly the same rule the sheet uses (see sheet() in web/core.js): held, right in at least half of the confirming rounds, at least 15 points over the usual rate, at most three per team, habits with 5 or more confirming rounds first.
+3. Count only held-back rounds: how often the habit's site was hit, and how often that team hit that site anyway in the held-back rounds.
+4. In firsttell/build.py add the totals over all maps to index.json as proof.final_test: habits, rounds, right, expected.
+5. Write tests first: a habit that stops in the last quarter must score badly, a habit that lasts must score well, changing held-back rounds must never change which habits are chosen, and no match is split.
+Keep the Python and JavaScript rules in step with one shared test. Run `.venv/bin/python -m pytest -q`. Don't commit; I review and commit.

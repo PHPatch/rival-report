@@ -1,0 +1,5 @@
+Simplify the Live read. After a coach taps a spot it shows up to 40 buttons.
+1. Show the 8 abilities that move the odds most at that spot, plus any that are on this team's sheet, then a "Show all" button.
+2. Say "percentage points", not "points".
+3. Add one line: "For match prep and review. Not for use during a match."
+Put the choice of buttons in web/core.js with tests. Check keyboard use and phone width. Run all tests. Don't commit.

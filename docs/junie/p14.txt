@@ -1,0 +1,11 @@
+Give the coach an answer, not only a warning. Under each habit on an opponent's sheet add a small "What if?" box that compares two choices, using only counts we already have:
+- "Lean <site>": "would have been right in <right> of <rounds> later rounds."
+- "Play your normal defense": "they go to <site> <usual>% of the time anyway."
+- "If the read is wrong": when it missed, "it missed in <n> of <rounds>, so keep one player home." When it never missed, "it has not missed yet, but <rounds> rounds is not many."
+Rules:
+1. These are counts from past rounds, not a simulation. Never print a win rate, a forecast or a made-up probability.
+2. It replaces the old "Do" line, so the advice appears once and the Report uses the same function.
+3. On Cloud9's own sheet the box reads from their side: "If they notice", "If you change it up".
+4. Label every number on the sheet, Report and Proof as "Counted" (straight from rounds) or "Calculated" (a rate or an average), with one line that explains both words. Keep it quiet: small text, no colored badges.
+5. State what we cannot know in one line: "The data does not show why a team did something, or where players stood between events."
+Put the logic in web/core.js with tests first: singular and plural, zero misses, small samples, Cloud9's side. It must fit one printed page and a 375 px phone. Run all tests. Don't commit.

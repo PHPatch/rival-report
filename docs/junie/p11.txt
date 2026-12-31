@@ -1,0 +1,7 @@
+Fix the Proof page and make the numbers agree across pages:
+1. Lead with proof.final_test when it is there: how often the sheet's habits were right in matches that played no part in choosing them, against the usual rate. Give the round count. Then show the live read result, clearly labelled "Live read".
+2. Replace "Habit alone" with "Team's usual site" everywhere.
+3. The page says the odds run "a few points too sure in the middle of the range". Work out the largest gap from the bins and state it, and say in how many ranges it is too sure.
+4. "Usually X%" means different rounds on different pages. Say which: "in later matches", "in earlier matches", "all rounds".
+5. The Report and the Tell sheet give different "Do" advice for the same habit. Use one function for both.
+Tests first. Run all tests. Don't commit.

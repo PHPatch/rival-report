@@ -1,0 +1,6 @@
+Rename the product from "First Tell" to "Rival Report" everywhere a visitor sees it, including the page title and the drill score. Keep the Python package name.
+- Tagline under the name: "Which of your opponent's habits will still be true next match?"
+- Opponent sheet title: "<team>'s habits on <map>". Cloud9 sheet title: "Our habits on <map>: what we give away".
+- Navigation: "Tell sheet" becomes "Habit sheet".
+- Update the tests. Then read every visible sentence once as a coach who has never seen this, and fix what is unclear.
+Run all tests. Don't commit.
