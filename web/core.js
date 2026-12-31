@@ -149,12 +149,12 @@ export function startHere(maps) {
     || b.firstHabit.check[1] - a.firstHabit.check[1]);
 }
 
-/** The fullest opponent sheet, so the first screen shows what the page can do. */
+/** The opponent with the fullest pages, habits and setups, so the first screens show what the app can do. */
 export function openingSheet(maps) {
   const best = maps.flatMap((map) => (map.teams ?? []).filter((team) => !sheetIsHome(team)).map((team) => {
     const solid = sheet(team, map.zones).filter((tell) => tell.check[1] >= SHEET_MIN_ROUNDS);
-    return { mapId: map.id ?? map.map, teamId: team.id, habits: solid.length, rounds: solid.reduce((sum, tell) => sum + tell.check[1], 0) };
-  })).filter((x) => x.habits).sort((a, b) => Math.min(b.habits, 2) - Math.min(a.habits, 2) || b.rounds - a.rounds)[0];
+    return { mapId: map.id ?? map.map, teamId: team.id, habits: solid.length, setups: team.setups ?? 0, rounds: solid.reduce((sum, tell) => sum + tell.check[1], 0) };
+  })).filter((x) => x.habits).sort((a, b) => Math.min(b.habits, 2) - Math.min(a.habits, 2) || Math.min(b.setups, 2) - Math.min(a.setups, 2) || b.rounds - a.rounds)[0];
   return best ? { mapId: best.mapId, teamId: best.teamId } : null;
 }
 
@@ -382,6 +382,15 @@ export function setupAbilities(heat, agent = "") {
     .filter(([a, , , , count, lastFive]) => (!agent || a === agentIndex) && (count || lastFive))
     .map(([, ability]) => heat.abilities[ability]))].sort();
 }
+
+/** The setups test in plain words. A check is one setup in one hidden round. */
+export function setupsTestDetails(t) {
+  const n = (x) => x.toLocaleString("en-US");
+  return `Same test: we picked setups from each team's older matches, then checked them in the hidden newest ones. They came back in ${n(t.repeated)} of ${n(t.checks)} checks (${pct(t.repeated, t.checks)}%), across ${n(t.rounds)} rounds. Other teams use the same spots ${pct(t.expected, t.checks)}% of the time. Picking each team's most frequent setups instead gets ${pct(t.frequent_repeated, t.frequent_checks)}%.`;
+}
+export const setupsTestLimit = (t) => `A check only counts when the team played that agent. For ${t.gone} of ${t.setups} setups the agent never came back. Counting every hidden round, setups came back ${pct(t.repeated, t.all_checks)}% of the time.`;
+export const setupsNote = (t) => t?.checks > 0
+  ? `These counts helped pick the setups, so they run high. On hidden matches, setups picked this way came back ${pct(t.repeated, t.checks)}% of the time.` : "";
 
 export function setupStats(setup) {
   const count = setup.found[0] + setup.check[0];

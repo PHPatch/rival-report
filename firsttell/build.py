@@ -17,7 +17,7 @@ import numpy as np
 
 from .geometry import SITE_WORDS, THREE_SITES, MapFrame, kmeans, name_zones, nearest
 from .model import SiteModel, team_prior
-from .setups import PLACED, find_setups, setups_test
+from .setups import PLACED, SETUPS_TEST_KEYS, find_setups, frequent_setups, setups_test
 from .tells import features, final_test, find_tells
 
 WINDOW = 20.0          # seconds after the barriers drop
@@ -349,7 +349,9 @@ def build_setups_map(name: str, all_rounds: list[dict], planted_rounds: list[dic
             "last_match": {side: sorted(agents) for side, agents in last_agents.items()},
             "cover": {site: round(int(cover[i]) / max(1, len(defense_rounds)), 3)
                       for i, site in enumerate(map_data["sites"])},
-            "setups": found, "heat": heat,
+            "setups": found,
+            "frequent": [] if found else frequent_setups(defense_rounds, others),
+            "heat": heat,
         })
     teams.sort(key=lambda t: (t["name"].casefold(), t["id"]))
     data = {
@@ -435,6 +437,11 @@ def build(rounds: list[dict], out: Path, sample: bool) -> dict:
         setup_map, defense_by_team = build_setups_map(
             name, all_by_map[name], by_map[name], m, names)
         setup_rounds_by_map.append(defense_by_team)
+        # How many setups could come up: the agent was played on defense last time.
+        ready = {t["id"]: sum(s["agent"] in t["last_match"]["defense"] for s in t["setups"])
+                 for t in setup_map["teams"]}
+        for team in m["teams"]:
+            team["setups"] = ready.get(team["id"], 0)
         teams_by_id = defaultdict(list)
         for r in by_map[name]:
             teams_by_id[r["attack"]["id"]].append(r)
@@ -451,7 +458,7 @@ def build(rounds: list[dict], out: Path, sample: bool) -> dict:
     proof = total(maps)
     proof["matches"] = len({r["series"] for r in rounds})
     proof["final_test"] = {**final, "expected": round(final["expected"], 1)}
-    setup_test = {"setups": 0, "rounds": 0, "repeated": 0, "expected": 0.0, "gone": 0}
+    setup_test = dict.fromkeys(SETUPS_TEST_KEYS, 0)
     for defense_by_team in setup_rounds_by_map:
         tested = setups_test(defense_by_team)
         for key in setup_test:

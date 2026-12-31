@@ -109,6 +109,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 24px 32px;font-size:13px;color:v
 .setups{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .setups .board svg>path:nth-of-type(2){display:none}
+.setup-card.unproven{border-style:dashed}
 .setup-teams{margin:0 0 12px}
 .setup-marker{pointer-events:none}
 .setups .board p{font-size:12px;line-height:1.35}

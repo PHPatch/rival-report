@@ -3,7 +3,7 @@ import {
   sheetIsHome, sheetIntro, sheetIfLabel, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions, sheetIsOld, outline,
   possessive, shortName, calibrationSummary, finalTestSummary, finalTestDetails, hiddenNote, openingSheet, defaultSheetMap, liveOptions,
-  setupHeat, setupAbilities, setupStats, setupCoverSummary, setupTitle, setupTeams, setupAgentCheck, gadgetName, setupSpotName, busiestSetupSpots,
+  setupHeat, setupAbilities, setupStats, setupCoverSummary, setupTitle, setupTeams, setupsTestDetails, setupsTestLimit, setupsNote, setupAgentCheck, gadgetName, setupSpotName, busiestSetupSpots,
 } from "./core.js";
 
 const $ = (s) => document.querySelector(s);
@@ -226,12 +226,21 @@ function setupCard(setup, i, team) {
   const play = home ? "we" : "they";
   return `<article class="tell setup-card">
     <h3>${i + 1}. ${esc(gadgetName(setup.ability))} (${esc(agent)}) in the ${esc(setupSpotName(setup.spot))}</h3>
-    <p>${subject} set this in ${num(stats.count)} of ${num(stats.rounds)} rounds when ${play} play ${esc(agent)} (${stats.percent}%). Other teams do in ${stats.otherPercent}%.</p>
+    <p>${subject} set this in ${num(stats.count)} of ${num(stats.rounds)} rounds when ${play} play ${esc(agent)} (${stats.percent}%). Other teams do this in ${stats.otherPercent}%.</p>
     <p>Later matches: ${num(stats.laterCount)} of ${num(stats.laterRounds)}.</p>
     <p>${esc(setupAgentCheck(team, setup.agent, state.map.abilities, "setup"))}</p>
     <p>${home ? "Move it at least once a half." : "Before you go there: clear it first, or go where they place less."}</p>
   </article>`;
 }
+
+/** Counts only: nothing here passed the check on later matches. */
+const frequentCard = (setup, i, team) => {
+  const home = sheetIsHome(team), agent = title(setup.agent), [count, rounds] = setup.count;
+  return `<article class="tell setup-card unproven">
+    <h3>${i + 1}. ${esc(gadgetName(setup.ability))} (${esc(agent)}) in the ${esc(setupSpotName(setup.spot))}</h3>
+    <p>${num(count)} of ${num(rounds)} rounds when ${home ? "we" : "they"} play ${esc(agent)} (${pct(count, rounds)}%). Other teams do this in ${pct(...setup.other)}%.</p>
+  </article>`;
+};
 
 function setups() {
   const id = state.map.map, data = loadedSetupsMaps.get(id);
@@ -258,6 +267,8 @@ function setups() {
   if (state.setupAbility && !abilities.includes(state.setupAbility)) state.setupAbility = "";
   const cards = team.setups.filter((setup) => (!state.setupAgent || setup.agent === state.setupAgent)
     && (!state.setupAbility || setup.ability === state.setupAbility)).slice(0, 3);
+  const frequent = team.setups.length ? [] : (team.frequent ?? []).filter((setup) => (!state.setupAgent || setup.agent === state.setupAgent)
+    && (!state.setupAbility || setup.ability === state.setupAbility));
   const cells = setupHeat(team.heat, state.setupAgent, state.setupAbility, state.setupRecent);
   const max = cells[0]?.count ?? 0, min = cells.at(-1)?.count ?? 0;
   const heat = cells.map(({ x, y, count }) => {
@@ -265,7 +276,7 @@ function setups() {
     const size = 1 / team.heat.grid;
     return `<rect class="heat-cell" x="${x * size}" y="${y * size}" width="${size}" height="${size}" fill="#1f5fbf" fill-opacity="${opacity.toFixed(2)}" data-count="${count}"/>`;
   }).join("");
-  const markers = cards.map((setup, i) => {
+  const markers = (cards.length ? cards : frequent).map((setup, i) => {
     const spot = data.spots.find((item) => item.name === setup.spot);
     if (!spot) return "";
     const [x, y] = spot.at;
@@ -289,8 +300,9 @@ function setups() {
     <div class="two setups">${board(heat, note, false, true, markers)}<section class="setup-details">
       <div class="setup-legend" aria-label="Heatmap scale"><span>Fewer</span><i></i><span>More</span>${cells.length ? `<b>${heatCount(min)} to ${heatCount(max)}</b>` : `<b>No placements for these filters.</b>`}</div>
       ${busy.length ? `<p class="sr-only">Busiest squares: ${busy.map((spot) => `${esc(spot.name)}, ${heatCount(spot.count)}`).join("; ")}.</p>` : ""}
-      ${cards.length ? `<h3>Setups to prepare for</h3>${cards.map((setup, i) => setupCard(setup, i, team)).join("")}`
+      ${cards.length ? `<h3>${sheetIsHome(team) ? "Setups to change" : "Setups to prepare for"}</h3><p class="quiet">${esc(setupsNote(state.index.proof.setups_test))}</p>${cards.map((setup, i) => setupCard(setup, i, team)).join("")}`
         : `<p class="sheet-empty">${team.setups.length ? "No setup matches these filters." : "No setup came back often enough to plan around."}</p>`}
+      ${frequent.length ? `<h3>Most frequent, not proven</h3><p class="quiet">None of these passed the check on later matches, so treat them as something to watch for.</p>${frequent.map((setup, i) => frequentCard(setup, i, team)).join("")}` : ""}
       ${others.length ? `<h3>${team.setups.length ? "Other teams" : "Teams"} with setups that came back on ${esc(title(id))}</h3><div class="chips setup-teams">${others.map((item) => `<button type="button" data-team="${esc(item.id)}">${esc(item.name)}</button>`).join("")}</div>` : ""}
       <h3>Gadgets near each site</h3><div class="site-covers">${cover}</div><p class="quiet setup-cover">${esc(setupCoverSummary(team.cover, state.map.sites, sheetIsHome(team)))}</p>
     </section></div>${evidenceNote}`;
@@ -455,7 +467,6 @@ function paint(q) {
 /* ---------- proof ---------- */
 function proof() {
   const x = state.index, p = x.proof, h = p.habit, t = p.tells, tm = p.tells_later.team, mp = p.tells_later.map;
-  const gone = p.setups_test.gone;
   const finalSummary = finalTestSummary(p.final_test);
   const bar = (label, v, on) => `<span>${label}</span><i class="${on ? "on" : ""}" style="width:${v}%"></i><b>${v}%</b>`;
   const later = (g, name) => (g.later_n ? `<h4 style="margin:18px 0 8px">${name}: ${num(g.tells)} habits, ${num(g.later_n)} later rounds</h4><div class="bars">${bar("When found", pct(g.found_right, g.found_n))}${bar("Later matches", pct(g.later_right, g.later_n), 1)}${bar("Team's usual site in later matches", pct(g.expected, g.later_n))}</div>` : "");
@@ -468,8 +479,8 @@ function proof() {
         ${p.bins.filter((b) => b[1] >= 20).map((b) => `<tr><td>${Math.round((100 * b[3]) / b[1])}%</td><td>${b[1].toLocaleString("en-US")}</td><td>${pct(b[2], b[1])}%</td></tr>`).join("")}</tbody></table><p class="quiet">${calibrationSummary(p.bins)}</p></section>
       <section><h3>Do habits last?</h3><p>Each habit is found in a team's earlier matches, then checked in its later ones.</p>${later(tm, "A team's own habits")}${later(mp, "Other habits, most of them shared across teams")}
         <p class="quiet">Habits shared by many teams held up better in later matches than habits unique to one opponent. Trust the shared habits first.</p></section>
-      <section><h3>Do setups last?</h3><p>Same test: we picked setups from each team's older matches, then counted the hidden newest ones. They came back in ${num(p.setups_test.repeated)} of ${num(p.setups_test.rounds)} rounds (${pct(p.setups_test.repeated, p.setups_test.rounds)}%). Other teams use the same spot ${pct(p.setups_test.expected, p.setups_test.rounds)}% of the time. For ${num(gone)} of ${num(p.setups_test.setups)} setups the agent was not played again, so they could not come back.</p>
-        <div class="bars">${bar("This team", pct(p.setups_test.repeated, p.setups_test.rounds), 1)}${bar("Other teams at the same spot", pct(p.setups_test.expected, p.setups_test.rounds))}</div></section>
+      <section><h3>Do setups last?</h3><p>${esc(setupsTestDetails(p.setups_test))}</p>
+        <div class="bars">${bar("This team", pct(p.setups_test.repeated, p.setups_test.checks), 1)}${bar("Other teams at the same spot", pct(p.setups_test.expected, p.setups_test.checks))}</div><p class="quiet">${esc(setupsTestLimit(p.setups_test))}</p></section>
       <section><h3>What this cannot tell you</h3><ul style="padding-left:20px;margin-top:0">
         <li>We read ${x.matches.toLocaleString("en-US")} matches. ${x.used.toLocaleString("en-US")} of ${x.total_rounds.toLocaleString("en-US")} rounds reached a plant after ${x.window} seconds. Rounds stopped earlier have no known target.</li>
         <li>A defender may not see or hear everything listed here.</li>

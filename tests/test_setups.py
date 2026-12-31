@@ -3,7 +3,7 @@ import json
 
 from firsttell.build import build
 from firsttell.sample import make_rounds
-from firsttell.setups import find_setups, setups_test
+from firsttell.setups import find_setups, frequent_setups, setups_test
 
 
 def rows_for(team, matches=10, rounds_per_match=10, setup_matches=None):
@@ -112,7 +112,8 @@ def test_build_writes_setup_spots_heat_and_proof(tmp_path):
         assert team["last_match_date"]
         assert set(team["cover"]) == set(main_map["sites"])
     assert set(index["proof"]["setups_test"]) == {
-        "setups", "rounds", "repeated", "expected", "gone"}
+        "setups", "checks", "rounds", "all_checks", "repeated", "expected", "gone",
+        "frequent_checks", "frequent_repeated"}
 
 
 def test_setup_map_counts_defense_rounds_without_plants(tmp_path):
@@ -126,3 +127,31 @@ def test_setup_map_counts_defense_rounds_without_plants(tmp_path):
         tid = round_["defend"]["id"]
         expected[tid] = expected.get(tid, 0) + 1
     assert {team["id"]: team["defense_rounds"] for team in setup_map["teams"]} == expected
+
+def test_a_round_with_two_selected_setups_is_two_checks_but_one_round():
+    rounds = rows_for("own", matches=8)
+    for r in rounds:
+        if r["setups"]:
+            r["setups"] = {("cypher", "trapwire", "left lane"), ("cypher", "spycam", "mid")}
+    others = rows_for("other", matches=8, setup_matches=set())
+    result = setups_test({"own": rounds, "other": others})
+    assert result["setups"] == 2
+    assert result["rounds"] == 20
+    assert result["checks"] == 40
+    assert result["repeated"] == 24
+
+
+def test_hidden_rounds_without_the_agent_only_count_in_all_checks():
+    rounds = rows_for("own", matches=8)
+    for r in rounds:
+        if r["series"] == "own-7":
+            r["agents"], r["setups"] = {"omen"}, set()
+    others = rows_for("other", matches=8, setup_matches=set())
+    result = setups_test({"own": rounds, "other": others})
+    assert (result["checks"], result["rounds"], result["all_checks"]) == (10, 10, 20)
+
+
+def test_frequent_setups_are_plain_counts():
+    top, = frequent_setups(rows_for("own"), {("cypher", "trapwire", "left lane"): (3, 50)})
+    assert top["count"] == [60, 100]
+    assert top["other"] == [3, 50]

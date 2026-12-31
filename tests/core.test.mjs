@@ -5,7 +5,7 @@ import {
   read, push, title, pct, sheet, ownHabits, sheetScore, startHere, reportCardLines, listHabitSummary, whatIf,
   sheetIsHome, sheetIntro, sheetIfLabel, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions, sheetSampleLabel, sheetIsOld, outline,
-  shortName, possessive, calibrationSummary, finalTestSummary, finalTestDetails, setupTeams, openingSheet, range, hiddenNote, defaultSheetMap, liveOptions,
+  shortName, possessive, calibrationSummary, finalTestSummary, finalTestDetails, setupTeams, setupsTestDetails, setupsTestLimit, setupsNote, openingSheet, range, hiddenNote, defaultSheetMap, liveOptions,
   setupHeat, setupAbilities, setupStats, setupCoverSummary, setupTitle, setupAgentCheck, gadgetName,
   busiestSetupSpots,
 } from "../web/core.js";
@@ -345,4 +345,12 @@ if (process.argv[3]) {
 // Teams are suggested only when the agent was played last time, widest gap first.
 const came = (id, gap, played) => ({ id, setups: gap ? [{ agent: "cypher", gap }] : [], last_match: { defense: played ? ["cypher"] : ["omen"] } });
 assert.deepEqual(setupTeams([came("small", 0.2, true), came("gone", 0.9, false), came("none", 0, true), came("big", 0.5, true)]).map((t) => t.id), ["big", "small"]);
+// The opening page prefers a rival with setups to show, then the bigger sample.
+const rival = (id, setups, n) => ({ id, name: id, setups, tells: [habit("a", "held", n - 1, n, 0.4)] });
+assert.equal(openingSheet([{ map: "m", zones: [], teams: [rival("big", 0, 20), rival("full", 2, 9)] }]).teamId, "full");
+const st = { setups: 144, checks: 1978, rounds: 1604, all_checks: 2794, repeated: 894, expected: 468.4, gone: 27, frequent_checks: 4694, frequent_repeated: 1523 };
+assert.match(setupsTestDetails(st), /894 of 1,978 checks \(45%\), across 1,604 rounds.*24%.*gets 32%/);
+assert.match(setupsTestLimit(st), /27 of 144.*32% of the time/);
+assert.match(setupsNote(st), /came back 45%/);
+assert.equal(setupsNote({ checks: 0 }), "");
 console.log("page logic ok");

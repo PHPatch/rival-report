@@ -17,6 +17,9 @@ MIN_RATE = 0.40
 MIN_GAP = 0.15
 LIMIT = 3
 
+SETUPS_TEST_KEYS = ("setups", "checks", "rounds", "all_checks", "repeated", "expected", "gone",
+                    "frequent_checks", "frequent_repeated")
+
 Setup = tuple[str, str, str]
 
 
@@ -114,9 +117,31 @@ def find_setups(rounds: list[dict], others: dict,
     return unique
 
 
+def frequent_setups(rounds: list[dict], others: dict) -> list[dict]:
+    """The three setups a team repeats most, with no test: only counts to look at."""
+    counts, played = _counts(rounds)
+    order = sorted(counts, key=lambda k: (-counts[k], k))
+    picked, seen = [], set()
+    for key in order:
+        agent, ability, spot = key
+        plain = (agent, ability, _plain_spot(spot))
+        if plain in seen:
+            continue
+        seen.add(plain)
+        picked.append({"agent": agent, "ability": ability, "spot": spot,
+                       "count": [counts[key], played[agent]],
+                       "other": list(_other_counts(others, key))})
+        if len(picked) == LIMIT:
+            break
+    return picked
+
+
 def setups_test(rounds_by_team: dict[str, list[dict]]) -> dict:
     """Backtest setup recurrence on each team's last quarter of whole matches."""
-    totals = {"setups": 0, "rounds": 0, "repeated": 0, "expected": 0.0, "gone": 0}
+    # A check is one selected setup in one hidden round where its agent was played, so a
+    # round counts once per selected setup. "rounds" counts each such round once, and
+    # "all_checks" also counts hidden rounds where the agent was not played.
+    totals = dict.fromkeys(SETUPS_TEST_KEYS, 0)
     for team, rounds in rounds_by_team.items():
         order = _series_order(rounds)
         if len(order) < 4:
@@ -142,8 +167,16 @@ def setups_test(rounds_by_team: dict[str, list[dict]]) -> dict:
             key = (setup["agent"], setup["ability"], setup["spot"])
             played = held_played[setup["agent"]]
             repeated = held_repeated[key]
-            totals["rounds"] += played
+            totals["checks"] += played
+            totals["all_checks"] += len(held)
             totals["repeated"] += repeated
             totals["expected"] += setup["other_rate"] * played
             totals["gone"] += played == 0
+        agents = {setup["agent"] for setup in selected}
+        totals["rounds"] += sum(bool(agents & _agents(r)) for r in held)
+        if selected:  # the same pages, picking the most frequent setups instead
+            for setup in frequent_setups(analysis, others):
+                key = (setup["agent"], setup["ability"], setup["spot"])
+                totals["frequent_checks"] += held_played[setup["agent"]]
+                totals["frequent_repeated"] += held_repeated[key]
     return totals
