@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   read, push, title, advice, pct, sheet, ownHabits, sheetScore, startHere, sheetExpectation, sheetDo,
   sheetIsHome, sheetIntro, sheetIfLabel, sheetBreakAdvice, sheetEmptyMessage,
-  sheetTitle, sheetSpotLabel, sheetMarkerPositions, outline,
+  sheetTitle, sheetSpotLabel, sheetMarkerPositions, sheetSampleLabel, sheetIsOld, outline,
 } from "../web/core.js";
 
 const m = JSON.parse(readFileSync(process.argv[2]));
@@ -67,7 +67,12 @@ assert.equal(sheetDo({ site: 0, check: [9, 11] }, ["Left site", "Right site"]),
 assert.equal(sheetDo({ site: 1, check: [3, 4] }, ["Left site", "Right site"]),
   "Lean right, but stay ready to turn.");
 assert.equal(sheetDo({ site: 0, check: [9, 11] }, ["A site", "B site"]), "Lean A, keep one player home.");
-assert.equal(sheetIntro(20), "Up to three habits from the first 20 seconds of a round, each still true in later matches.");
+assert.equal(sheetIntro(20), "Up to three habits from the first 20 seconds. Each one passed a check on later matches.");
+assert.equal(sheetSampleLabel(habit("small", "held", 3, 4)), "Small sample");
+assert.equal(sheetSampleLabel(habit("enough", "held", 3, 5)), "");
+assert.equal(sheetIsOld({ to: "2026-03-30" }, "2026-12-31"), true);
+assert.equal(sheetIsOld({ to: "2026-03-31" }, "2026-12-31"), false);
+assert.equal(sheetIsOld({ to: "2026-04-01" }, "2026-12-31"), false);
 assert.equal(sheetIsHome({ name: "Cloud9 Academy" }), true);
 assert.equal(sheetIfLabel({ name: "Cloud9 Academy" }), "If we show:");
 assert.equal(sheetIfLabel({ name: "Other team" }), "If you see:");
@@ -88,6 +93,18 @@ assert.equal(sheetMarkerPositions(sameSpot, [{ at: [0.5, 0.5] }])[1].x,
 const sameNameZones = [{ name: "A Main", at: [0.2, 0.3] }, { name: "A Main", at: [0.7, 0.3] }];
 const sameNameTells = [habit("one", "held", 8, 10, 0.5, 0), habit("two", "held", 7, 10, 0.5, 1)];
 assert.equal(sheetSpotLabel(sameNameTells[1], sameNameTells, sameNameZones, 1), "A Main (spot 2 on the board)");
+const duplicateHabits = { tells: [
+  habit("dark-cover", "held", 8, 10, 0.5, 0),
+  habit("dark-cover", "held", 9, 10, 0.5, 1),
+  habit("dark-cover", "held", 9, 10, 0.5, 2),
+  habit("recon-bolt", "held", 9, 10, 0.5, 0),
+] };
+const duplicateZones = [
+  { name: "Left Lane (1)" }, { name: "Left Lane (2)" }, { name: "Mid (1)" },
+];
+assert.deepEqual(sheet(duplicateHabits, duplicateZones).map((x) => [x.ability, x.site, x.zone]), [
+  ["dark-cover", 0, 1], ["dark-cover", 0, 2], ["recon-bolt", 0, 0],
+]);
 
 const home = { id: "home", name: "Cloud9 Academy", tells: [habit("home-habit", "held", 7, 10, 0.5)] };
 const lower = { id: "lower", name: "Lower Team", tells: [habit("lower-habit", "held", 7, 10, 0.5)] };
@@ -109,6 +126,14 @@ assert.equal(startHere([{ map: mapOne, teams: [{ id: "many", name: "Many Habits"
   habit("one", "held", 9, 10, 0.3), habit("two", "held", 8, 10, 0.3),
   habit("three", "held", 7, 10, 0.3), habit("four", "held", 6, 10, 0.3),
 ] }] }])[0].habitCount, 3);
+const listSmall = { id: "list-small", name: "Cloud9 Small", tells: [habit("small", "held", 4, 4, 0)] };
+const listLarge = { id: "list-large", name: "Large Sample", tells: [habit("large", "held", 8, 10, 0.5)] };
+const listed = startHere([
+  { map: "small-map", sites: ["Left site"], zones: [{ name: "Lane" }], teams: [listSmall] },
+  { map: "large-map", sites: ["Left site"], zones: [{ name: "Lane" }], teams: [listLarge] },
+]);
+assert.deepEqual(listed.map((entry) => entry.teamId), ["list-large", "list-small"]);
+assert.equal(sheetSampleLabel(listed[1].firstHabit), "Small sample");
 
 // The map outline: a square room with a pillar is two closed loops, a speck is none, and nothing strays outside.
 const room = [];

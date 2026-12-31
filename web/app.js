@@ -1,7 +1,7 @@
 import {
   read, best, push, pct, title, advice, sheet, ownHabits, startHere, sheetExpectation, sheetDo,
   sheetIsHome, sheetIntro, sheetIfLabel, sheetBreakAdvice, sheetEmptyMessage,
-  sheetTitle, sheetSpotLabel, sheetMarkerPositions, outline,
+  sheetTitle, sheetSpotLabel, sheetMarkerPositions, sheetSampleLabel, sheetIsOld, outline,
 } from "./core.js";
 
 const $ = (s) => document.querySelector(s);
@@ -109,7 +109,7 @@ function startHereSection(entries) {
   const links = visible.map((entry) => {
     const tell = entry.firstHabit;
     const [right, rounds] = tell.check;
-    const summary = `${title(entry.map.map)}, ${entry.teamName}: ${title(tell.ability)} points to ${entry.map.sites[tell.site].toLowerCase().replace(/^[abc] /, (m) => m.toUpperCase())}, ${right} of ${rounds} later rounds (usually ${Math.round((tell.base_check ?? 0) * 100)}%)`;
+    const summary = `${title(entry.map.map)}, ${entry.teamName}: ${title(tell.ability)} points to ${entry.map.sites[tell.site].toLowerCase().replace(/^[abc] /, (m) => m.toUpperCase())}, ${right} of ${rounds} later rounds (usually ${Math.round((tell.base_check ?? 0) * 100)}%)${sheetSampleLabel(tell) ? ". Small sample" : ""}`;
     return `<li><a class="start-link" href="#sheet" data-map="${esc(entry.map.map)}" data-team="${esc(entry.teamId)}">${esc(summary)}</a></li>`;
   }).join("");
   return `<section class="start-here"><h3>Habits that held up, by team and map</h3>
@@ -122,7 +122,7 @@ function startHereSection(entries) {
 function tellSheet() {
   const t = state.team;
   if (!t) return none();
-  const tells = sheet(t);
+  const tells = sheet(t, state.map.zones);
   const entries = startHere([...loadedMaps.values()]);
   const home = sheetIsHome(t);
   const breakAdvice = sheetBreakAdvice(t, tells);
@@ -133,6 +133,7 @@ function tellSheet() {
       <text x="${mark.x}" y="${mark.y + 0.008}" font-size=".025" font-weight="700" text-anchor="middle" style="fill:#fff">${mark.number}</text></g>`;
   }).join("");
   main.innerHTML = `<div class="sheet-heading"><h2 tabindex="-1">${sheetTitle(t)}</h2><button class="act print-button" id="print" type="button">Print</button></div>
+    ${sheetIsOld(t, state.index.to) ? `<p class="quiet old-data">Old data: last match ${day(t.to)}.</p>` : ""}
     <dl class="sheet-meta">
       <div><dt>Team</dt><dd>${esc(t.name)}</dd></div>
       <div><dt>Map</dt><dd>${esc(title(state.map.map))}</dd></div>
@@ -195,7 +196,7 @@ function live() {
     <p class="lead">Tap a spot on the board, then what you saw there. ${esc(t.name)}, first ${state.index.window} seconds of the round.</p>
     <div class="two">${board(dots, "Every circle is a spot attackers use early.")}<section>${splitBar(p)}
       ${z === null ? "" : `<h3>Seen in the ${spot(z)}</h3><div class="chips">${at(z).filter((f) => !state.seen.includes(f)).map((f) => `<button data-f="${f}">${title(f.split("@")[0])}</button>`).join("") || `<span class="quiet">Everything here is already added.</span>`}</div>`}
-      ${ownHabits(t, state.seen).map((x) => `<p class="own"><b>On the Tell sheet:</b> ${title(x.ability)} here pointed to ${word(x.site)} in ${x.check[0]} of ${x.check[1]} later rounds.${x.site === s ? "" : ` The bar leans ${word(s)} because it learns from every team on this map. This habit is ${esc(t.name)}'s own.`}</p>`).join("")}
+      ${ownHabits(t, state.seen, m.zones).map((x) => `<p class="own"><b>On the Tell sheet:</b> ${title(x.ability)} here pointed to ${word(x.site)} in ${x.check[0]} of ${x.check[1]} later rounds.${x.site === s ? "" : ` The bar leans ${word(s)} because it learns from every team on this map. This habit is ${esc(t.name)}'s own.`}</p>`).join("")}
       <h3>So far this round</h3>
       ${state.seen.length ? `<ul class="seen">${state.seen.map((f) => { const [a, i] = f.split("@"), d = push(m.model, t.prior, state.seen, f).points; return `<li><span>${title(a)}, ${spot(i)}<br><span class="quiet">${d === 0 ? "No real change" : `${d > 0 ? "Adds" : "Takes away"} ${Math.abs(d)} ${Math.abs(d) === 1 ? "point" : "points"}`}</span></span><button data-x="${f}">Remove</button></li>`; }).join("")}</ul><button class="act" id="clear">Next round</button>` : `<p class="quiet">Nothing yet. The bar shows where they usually plant.</p>`}
     </section></div>`;

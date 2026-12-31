@@ -23,6 +23,28 @@ export function push(model, prior, seen, feature) {
 export const pct = (k, n) => (n ? Math.round((100 * k) / n) : 0);
 export const title = (slug) =>
   slug === "fight" ? "First fight" : slug.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+const SHEET_MIN_ROUNDS = 5;
+
+export const sheetSampleLabel = (tell) => tell.check[1] < SHEET_MIN_ROUNDS ? "Small sample" : "";
+
+function monthsEarlier(date, months) {
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const parsedDate = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(parsedDate.valueOf()) || parsedDate.toISOString().slice(0, 10) !== date) return null;
+  const [year, month, day] = date.split("-").map(Number);
+  const dateMonth = year * 12 + month - 1 - months;
+  const targetYear = Math.floor(dateMonth / 12);
+  const targetMonth = dateMonth % 12;
+  const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+  const result = `${targetYear}-${String(targetMonth + 1).padStart(2, "0")}-${String(Math.min(day, lastDay)).padStart(2, "0")}`;
+  const parsed = new Date(`${result}T00:00:00Z`);
+  return Number.isNaN(parsed.valueOf()) || parsed.toISOString().slice(0, 10) !== result ? null : result;
+}
+
+export function sheetIsOld(team, newestDate) {
+  const cutoff = monthsEarlier(newestDate, 9);
+  return Boolean(cutoff && team?.to && team.to < cutoff);
+}
 
 /** Cautious improvement over the team's usual site share in later matches. */
 export function sheetScore(tell) {
@@ -32,21 +54,28 @@ export function sheetScore(tell) {
 }
 
 /** The three held habits with the strongest cautious later-match record. */
-export function sheet(team) {
-  return (team?.tells ?? [])
+export function sheet(team, zones = []) {
+  const eligible = (team?.tells ?? [])
     .filter((tell) => {
       const [right, rounds] = tell.check;
       const base = tell.base_check ?? 0;
       return tell.status === "held" && rounds > 0 && right / rounds >= 0.5 && right / rounds - base >= 0.15;
     })
-    .sort((a, b) => Number(b.check[1] >= 5) - Number(a.check[1] >= 5)
-      || sheetScore(b) - sheetScore(a) || b.check[1] - a.check[1])
-    .slice(0, 3);
+    .sort((a, b) => Number(b.check[1] >= SHEET_MIN_ROUNDS) - Number(a.check[1] >= SHEET_MIN_ROUNDS)
+      || sheetScore(b) - sheetScore(a) || b.check[1] - a.check[1]);
+  const seen = new Set();
+  return eligible.filter((tell) => {
+    const spot = zones[tell.zone]?.name;
+    const key = JSON.stringify([tell.ability, tell.site, spot ? cleanSpotName(spot) : `zone:${tell.zone}`]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, 3);
 }
 
 export function startHere(maps) {
   return maps.flatMap((map) => map.teams.flatMap((team) => {
-    const habits = sheet(team);
+    const habits = sheet(team, map.zones);
     return habits.length ? [{
       map,
       teamId: team.id,
@@ -54,27 +83,29 @@ export function startHere(maps) {
       habitCount: habits.length,
       firstHabit: habits[0],
     }] : [];
-  })).sort((a, b) => Number(sheetIsHome({ name: b.teamName })) - Number(sheetIsHome({ name: a.teamName }))
+  })).sort((a, b) => Number(b.firstHabit.check[1] >= SHEET_MIN_ROUNDS) - Number(a.firstHabit.check[1] >= SHEET_MIN_ROUNDS)
+    || Number(sheetIsHome({ name: b.teamName })) - Number(sheetIsHome({ name: a.teamName }))
     || sheetScore(b.firstHabit) - sheetScore(a.firstHabit)
     || b.firstHabit.check[1] - a.firstHabit.check[1]);
 }
 
 export function sheetExpectation(tell, sites) {
   const expectation = `${sites[tell.site]}, ${tell.check[0]} of ${tell.check[1]} later rounds, usually ${Math.round(tell.base_check * 100)}%`;
-  return tell.check[1] < 5 ? `${expectation}. Small sample` : expectation;
+  const sample = sheetSampleLabel(tell);
+  return sample ? `${expectation}. ${sample}` : expectation;
 }
 
 export function sheetDo(tell, sites) {
   const site = sites[tell.site].toLowerCase();
   const lean = site.replace(" site", "").replace(/^[abc]$/, (m) => m.toUpperCase());
-  return tell.check[1] < 5
+  return sheetSampleLabel(tell)
     ? `Lean ${lean}, but stay ready to turn.`
     : `Lean ${lean}, keep one player home.`;
 }
 
 export function sheetIntro(window) {
   const duration = Math.floor(window);
-  return `Up to three habits from the first ${duration} ${duration === 1 ? "second" : "seconds"} of a round, each still true in later matches.`;
+  return `Up to three habits from the first ${duration} ${duration === 1 ? "second" : "seconds"}. Each one passed a check on later matches.`;
 }
 
 export const sheetIsHome = (team) => team?.name?.startsWith("Cloud9") ?? false;
@@ -189,4 +220,4 @@ export function outline(cells, grid, level = 1, blur = 1, least = 24) {
 }
 
 /** The team's own Tell sheet habits among the things seen so far this round. */
-export const ownHabits = (team, seen) => sheet(team).filter((x) => seen.includes(`${x.ability}@${x.zone}`));
+export const ownHabits = (team, seen, zones) => sheet(team, zones).filter((x) => seen.includes(`${x.ability}@${x.zone}`));
