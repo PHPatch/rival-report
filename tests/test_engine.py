@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from firsttell.build import build, usable
+from firsttell.build import build, display_teams, usable
 from firsttell.geometry import MapFrame, kmeans, name_zones
 from firsttell.ingest import RoundReader
 from firsttell.model import SiteModel, team_prior
@@ -13,6 +13,31 @@ from firsttell.sample import make_rounds
 from firsttell.tells import chance_of, features, final_test, find_tells, sheet_tells, split_series
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_display_teams_clean_names_disambiguate_collisions_and_sort():
+    teams = [
+        {"id": "gold-1", "name": "Shopify Rebellion Gold (1)", "to": "2026-03-18", "matches": 10},
+        {"id": "gold-2", "name": "Shopify Rebellion Gold (2)", "to": "2026-02-20", "matches": 8},
+        {"id": "gold-3", "name": "Shopify Rebellion Gold (3)", "to": "2026-03-29", "matches": 7},
+        {"id": "single", "name": "Team Alpha (1)", "to": "2026-01-15", "matches": 4},
+        {"id": "lower", "name": "alpha team", "to": "2026-01-16", "matches": 4},
+        {"id": "symbol", "name": "#Wildcard (2)", "to": "2026-01-17", "matches": 4},
+        {"id": "same-count-a", "name": "Mirror (1)", "to": "2026-04-02", "matches": 3},
+        {"id": "same-count-b", "name": "Mirror (2)", "to": "2026-04-29", "matches": 3},
+    ]
+
+    result = display_teams(teams)
+    by_id = {team["id"]: team["name"] for team in result}
+
+    assert by_id["gold-1"] == "Shopify Rebellion Gold, last seen Mar 2026, 10 matches"
+    assert by_id["gold-2"] == "Shopify Rebellion Gold, last seen Feb 2026"
+    assert by_id["gold-3"] == "Shopify Rebellion Gold, last seen Mar 2026, 7 matches"
+    assert by_id["single"] == "Team Alpha"
+    assert by_id["same-count-a"] != by_id["same-count-b"]
+    assert {team["id"] for team in result} == {team["id"] for team in teams}
+    assert [team["id"] for team in result].index("lower") < [team["id"] for team in result].index("single")
+    assert result[-1]["id"] == "symbol"
 
 
 # --- reading the feed ---------------------------------------------------------

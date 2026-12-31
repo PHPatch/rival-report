@@ -1,0 +1,6 @@
+Team names in the picker look broken: some end in "(1)" or "(2)", and one name appears twice.
+1. In firsttell/build.py clean the shown name: drop a trailing " (n)" when no other team on that map has the same cleaned name.
+2. When two different teams on a map share a cleaned name, keep both and add how recent they are: "Shopify Rebellion Gold, last seen Mar 2026". If the months also match, add the match count.
+3. Never merge two teams, and keep the ids as they are.
+4. Sort names ignoring case, and names that start with a symbol go last.
+Tests first, in Python, with invented teams. Run all tests. Don't commit.

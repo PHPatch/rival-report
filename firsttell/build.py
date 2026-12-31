@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from collections import defaultdict
+from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -37,6 +39,38 @@ def site_names(map_name: str, k: int) -> list[str]:
     plain left/right for a map that has none there."""
     letters = json.loads(LETTERS.read_text()).get(map_name) or []
     return [f"{x} site" for x in letters] if len(letters) == k else SITE_WORDS[k]
+
+
+def display_teams(teams: list[dict]) -> list[dict]:
+    cleaned = [re.sub(r" \(\d+\)$", "", team["name"]) for team in teams]
+    by_name: dict[str, list[int]] = defaultdict(list)
+    for i, name in enumerate(cleaned):
+        by_name[name.casefold()].append(i)
+
+    dates = [date.fromisoformat(team["to"][:10]) for team in teams]
+    names = []
+    for i, name in enumerate(cleaned):
+        group = by_name[name.casefold()]
+        if len(group) > 1:
+            last_seen = dates[i]
+            name += f", last seen {last_seen.strftime('%b')} {last_seen.year}"
+            if sum((dates[j].year, dates[j].month) == (last_seen.year, last_seen.month)
+                   for j in group) > 1:
+                matches = teams[i]["matches"]
+                name += f", {matches} {'match' if matches == 1 else 'matches'}"
+        names.append(name)
+
+    duplicate_labels: dict[str, list[int]] = defaultdict(list)
+    for i, name in enumerate(names):
+        duplicate_labels[name.casefold()].append(i)
+    for group in duplicate_labels.values():
+        if len(group) > 1:
+            for i in group:
+                names[i] += f", team ID {teams[i]['id']}"
+
+    result = [{**team, "name": name} for team, name in zip(teams, names)]
+    return sorted(result, key=lambda team: (
+        not team["name"].lstrip()[:1].isalnum(), team["name"].casefold()))
 
 
 def usable(r: dict) -> bool:
@@ -149,7 +183,7 @@ def build_map(name: str, rounds: list[dict], team_names: dict) -> dict:
             "prior": [round(float(v), 4) for v in team_prior(counts, league)],
             "tells": [pack_tell(t, frame) for t in tells],
         })
-    teams.sort(key=lambda t: t["name"].lower())
+    teams = display_teams(teams)
     # Evenly spaced later rounds with something to look at: not picked by outcome
     ready = [i for i, r in enumerate(test) if len(r["seen"]) >= 3]
     picks = ready[:: max(1, len(ready) // DRILL_PER_MAP)][:DRILL_PER_MAP]
