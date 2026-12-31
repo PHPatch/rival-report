@@ -14,12 +14,12 @@ Rival Report helps VALORANT coaches prepare for the next opponent. It finds earl
 
 ## Does it work?
 
-| Test | Calls | Rival Report | Team's usual site |
+| Test | Calls | Rival Report | Compare with |
 |---|---|---|---|
-| Habit sheet, on matches hidden from it | 182 | 65% | 46% |
-| Live read, on later matches | 8,320 | 62% | 48% |
+| Habit sheet, on matches hidden from it | 182 | 65% | 46%: how often teams went to those sites anyway |
+| Live read, on later matches | 8,320 | 62% | 48%: guessing each team's usual site |
 
-For the first test, each team's newest quarter of matches was held back. The sheet's rule picked 58 habits from the older matches, and only then were the hidden ones counted. Those habits made 182 calls on 169 different rounds. That is a small sample, so read 65% as roughly 58 to 72%.
+For the first test, each team's newest quarter of matches was held back. The sheet's rule picked 58 habits from the older matches, and only then were the hidden ones counted. Those habits made 182 calls on 169 different rounds. They come from 21 teams. That is a small sample, so read 65% as roughly 58 to 72%.
 
 ## Run it
 
@@ -32,14 +32,14 @@ python -m http.server 8000 -d web       # open http://localhost:8000
 python -m pytest
 ```
 
-For the real matches, clone the [hackathon data](https://github.com/cloud9esports/stl-hackathon-2026-grid-starter) next to this folder and accept its licence. Then:
+For the real matches, clone the [hackathon data](https://github.com/cloud9esports/stl-hackathon-2026-grid-starter) next to this folder and accept its license. Then:
 
 ```bash
 python -m firsttell.ingest              # about 20 minutes, one core
 python -m firsttell.build               # about 20 seconds
 ```
 
-The page uses the real data when it is there and falls back to the labelled sample.
+The page uses the real data when it is there and falls back to the labeled sample.
 
 ## Method
 
@@ -64,4 +64,4 @@ Junie CLI wrote the Habit sheet, the final test and the options under each habit
 
 Match data is licensed for this hackathon only. It is never committed: `cache/` and `web/data/` are git-ignored, and a test checks this. The demo shows a few example rounds per habit and five drill rounds per map, about 1.3% of the rounds read. Match data provided by GRID, © GRID eSports GmbH and Riot Games, Inc. Ability positions © 2026 Cloud9 Esports, Inc. Rival Report isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc. Not endorsed by Cloud9, JetBrains or GRID.
 
-The code is under the MIT licence.
+The code is under the MIT license.

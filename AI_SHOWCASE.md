@@ -15,7 +15,7 @@ Junie CLI 26.12.2, with the free Junie Lite model, wrote the Habit sheet, the fi
 | [7](docs/junie/p7.txt) | A stricter rule, and Cloud9's own page | [ef31a7d](https://github.com/PHPatch/rival-report/commit/ef31a7d) |
 | [8](docs/junie/p8.txt) | The list of teams and maps to start with | [da6fd78](https://github.com/PHPatch/rival-report/commit/da6fd78) |
 | [9](docs/junie/p9.txt) | A final test on hidden matches | [77b3d10](https://github.com/PHPatch/rival-report/commit/77b3d10) |
-| [10](docs/junie/p10.txt) | Small samples last and labelled | [8332671](https://github.com/PHPatch/rival-report/commit/8332671) |
+| [10](docs/junie/p10.txt) | Small samples last and labeled | [8332671](https://github.com/PHPatch/rival-report/commit/8332671) |
 | [11](docs/junie/p11.txt) | Proof page, with numbers that agree | [86beb9d](https://github.com/PHPatch/rival-report/commit/86beb9d) |
 | [12](docs/junie/p12.txt) | A simpler Live read | [3f3ae89](https://github.com/PHPatch/rival-report/commit/3f3ae89) |
 | [13](docs/junie/p13.txt) | The new name | [352f300](https://github.com/PHPatch/rival-report/commit/352f300) |
@@ -27,7 +27,7 @@ Junie CLI 26.12.2, with the free Junie Lite model, wrote the Habit sheet, the fi
 ## Where Junie earned its place
 
 - **It doubted its own numbers.** Prompt 4 asked it to review the sheet as a skeptical coach. It found that the advice mixed early and later rounds while the rest of the sheet used later rounds only. It wrote a failing test, then fixed the code.
-- **It built the test that could have sunk the idea.** The sheet's "8 of 9 later rounds" helped choose the habit, so it was never independent proof. Prompt 9 asked for a final test on hidden matches, tests first. On the real matches it gave 65% against 46% for the team's usual site. Our own rough scripts, with other ways of splitting the matches, had given 58 to 70% against 44 to 48%.
+- **It built the test that could have sunk the idea.** The sheet's "8 of 9 later rounds" helped choose the habit, so it was never independent proof. Prompt 9 asked for a final test on hidden matches, tests first. On the real matches it gave 65%, where the teams went to those sites 46% of the time anyway. Our own rough scripts, with other ways of splitting the matches, had given 58 to 70% against 44 to 48%.
 - **It worked test first when asked.** From the log of prompt 17, shortened:
 
 ```text

@@ -2,7 +2,7 @@ import {
   read, best, push, pct, title, sheet, whatIf, ownHabits, startHere, reportCardLines, listHabitSummary,
   sheetIsHome, sheetIntro, sheetIfLabel, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions, sheetIsOld, outline,
-  possessive, shortName, calibrationSummary, finalTestSummary, finalTestDetails, defaultSheetMap, liveOptions,
+  possessive, shortName, calibrationSummary, finalTestSummary, finalTestDetails, hiddenNote, openingSheet, defaultSheetMap, liveOptions,
 } from "./core.js";
 
 const $ = (s) => document.querySelector(s);
@@ -79,11 +79,11 @@ function board(inside = "", note = "", interactive = false) {
   const ys = m.sketch.map((q) => q[1] * s), top = Math.min(...ys, ...m.site_at.map((q) => q[1] - 0.06)) - 0.03, tall = Math.max(...ys, sy + 0.03) + 0.05 - top;
   return `<div class="board"><svg viewBox="0 ${top} 1 ${tall}" role="${interactive ? "group" : "img"}" aria-label="Sketch of ${esc(m.map)} from the attackers' side">
     ${floor}<text x="${sx}" y="${sy + 0.05}" font-size=".026" font-weight="600" text-anchor="middle" style="paint-order:stroke;stroke:#fff;stroke-width:.012px;stroke-linejoin:round">Attackers start</text>
-    ${sites}${inside}</svg><p>${note}</p></div>`;
+    ${interactive ? inside + sites.replaceAll("<rect", `<rect pointer-events="none"`).replaceAll("<text", `<text pointer-events="none"`) : sites + inside}</svg><p>${note}</p></div>`;
 }
 
 const splitBar = (p) => `<div class="split" role="img" aria-label="${p.map((v, i) => `${word(i)} ${Math.round(v * 100)}%`).join(", ")}">${p
-  .map((v, i) => `<div style="flex:${Math.max(v, 0.001)} 1 0;background:${colour(i)};${v < 0.04 ? "padding:0" : ""}">${v >= 0.16 ? `${word(i)} ${Math.round(v * 100)}%` : v >= 0.06 ? Math.round(v * 100) + "%" : ""}</div>`).join("")}</div>`;
+  .map((v, i) => `<div style="flex:${Math.max(v, 0.001)} 1 0;background:${colour(i)};${v < 0.04 ? "padding:0" : ""}">${v >= 0.16 ? `${word(i)} ${Math.round(v * 100)}%` : v >= 0.06 ? `${word(i).split(" ")[0]} ${Math.round(v * 100)}%` : ""}</div>`).join("")}</div>`;
 
 /* ---------- report ---------- */
 const STATUS = { held: "Held up later", faded: "Faded", new: "Not checked yet" };
@@ -94,7 +94,7 @@ function report() {
   const live = t.tells.filter((x) => x.status === "held").length;
   const tell = t.tells[state.open];
   const dots = tell ? `<g>${zoneRing(tell.zone)}${tell.dots.map(([x, y, s]) => `<circle cx="${x}" cy="${y}" r=".0095" fill="${colour(s)}" stroke="#fff" stroke-width=".003"/>`).join("")}</g>` : "";
-  const note = tell ? (tell.dots.length ? "The ring is the spot. The dots are the latest rounds, coloured by the site they went on to hit." : "The ring is the spot.") : "Drawn only from where players have been.";
+  const note = tell ? (tell.dots.length ? "The ring is the spot. The dots are the latest rounds, colored by the site they went on to hit." : "The ring is the spot.") : "Drawn only from where players have been.";
   const sum = t.split.reduce((a, b) => a + b, 0);
   const head = !t.tells.length ? `No clear early habits for ${esc(shortName(t.name))} on ${title(m.map)}`
     : `${esc(possessive(shortName(t.name)))} early habits on ${title(m.map)}`;
@@ -141,7 +141,7 @@ function tellSheet() {
     return `<g aria-label="Habit ${mark.number}, ${esc(name)}"><circle cx="${mark.x}" cy="${mark.y}" r=".025" fill="${colour(tells[i].site)}" stroke="#fff" stroke-width=".004"/>
       <text x="${mark.x}" y="${mark.y + 0.008}" font-size=".025" font-weight="700" text-anchor="middle" style="fill:#fff">${mark.number}</text></g>`;
   }).join("");
-  main.innerHTML = `<div class="sheet-heading"><h2 tabindex="-1">${esc(sheetTitle(t, state.map.map))}</h2><button class="act print-button" id="print" type="button">Print</button></div>
+  main.innerHTML = `<div class="sheet-heading"><h2 tabindex="-1">${esc(sheetTitle(t, state.map.map))}</h2>${home ? "" : `<button class="act see-home" id="see-home" type="button">See what Cloud9 gives away</button>`}<button class="act print-button" id="print" type="button">Print</button></div>
     ${sheetIsOld(t, state.index.to) ? `<p class="quiet old-data">Old data: last match ${day(t.to)}.</p>` : ""}
     <dl class="sheet-meta">
       <div><dt>Team</dt><dd>${esc(t.name)}</dd></div>
@@ -149,7 +149,7 @@ function tellSheet() {
       <div><dt>Dates</dt><dd>${day(t.from)}–${day(t.to)}</dd></div>
       <div><dt>Matches</dt><dd>${num(t.matches)}</dd></div>
     </dl>
-    ${tells.length ? `<p class="lead">${esc(sheetIntro(state.index.window))}</p>` : ""}
+    ${tells.length ? `<p class="lead">${esc(sheetIntro(state.index.window))} ${esc(hiddenNote(state.index.proof.final_test))}</p>` : ""}
     ${tells.length ? `<div class="two">${board(markers, "The numbers show where each habit happens.")}<ol class="sheet">${tells.map((x, i) => `<li>
       <div>
         <span><b>${i + 1}. ${sheetIfLabel(t)}</b> ${esc(title(x.ability))}${who(x.ability) ? ` (${esc(who(x.ability))})` : ""} in the ${esc(sheetSpotLabel(x, tells, state.map.zones, i))}.</span>
@@ -161,6 +161,14 @@ function tellSheet() {
       </section></div>`}
     ${startHereSection(entries)}${evidenceNote}`;
   $("#print").addEventListener("click", () => window.print());
+  $("#see-home")?.addEventListener("click", async () => {
+    const own = defaultSheetMap([...loadedMaps].map(([id, map]) => ({ ...map, id })));
+    if (!own) return;
+    await pickMap(own.mapId, own.teamId);
+    draw();
+    scrollTo(0, 0);
+    main.querySelector("h2")?.focus({ preventScroll: true });
+  });
   $("#show-all-start")?.addEventListener("click", () => { state.showAllStart = true; tellSheet(); });
   main.querySelectorAll(".start-link").forEach((link) => link.addEventListener("click", async (event) => {
     event.preventDefault();
@@ -205,7 +213,7 @@ function live() {
     <p class="lead">Tap a spot on the board, then choose an ability ${esc(shortName(t.name))} used there in the first ${state.index.window} seconds.</p>
     <p class="quiet">For match prep and review. Not for use during a match.</p>
     <div class="two">${board(dots, "Every circle is a spot attackers use early.", true)}<section><h3>Site shares</h3>${splitBar(p)}
-      <p class="quiet">The read starts with the sites this team usually hits across all rounds. Each sighting updates the odds.</p>
+      <p class="quiet">The read starts with the sites this team usually hits, moved toward the map's average when we have few rounds. Each sighting updates the odds.</p>
       ${z === null ? "" : `<h3 id="live-abilities-title">Choose an ability used in the ${esc(spot(z))}</h3><div class="chips" id="live-abilities" aria-labelledby="live-abilities-title">${choices.features.map((f) => `<button type="button" data-f="${esc(f)}">${esc(title(f.split("@")[0]))}</button>`).join("") || `<span class="quiet">Everything here is already added.</span>`}${choices.hasMore ? `<button type="button" id="show-all" aria-controls="live-abilities">Show all</button>` : ""}</div>`}
       ${ownHabits(t, state.seen, m.zones).map((x) => `<p class="own"><b>Their habit sheet:</b> When ${esc(shortName(t.name))} used ${esc(title(x.ability))} here, they hit ${word(x.site)} in ${x.check[0]} of ${x.check[1]} later rounds.${x.site === s ? "" : ` The live read leans ${word(s)} because it includes every team's match history on this map.`}</p>`).join("")}
       <h3>So far this round</h3>
@@ -323,7 +331,7 @@ function proof() {
   const bar = (label, v, on) => `<span>${label}</span><i class="${on ? "on" : ""}" style="width:${v}%"></i><b>${v}%</b>`;
   const later = (g, name) => (g.later_n ? `<h4 style="margin:18px 0 8px">${name}: ${num(g.tells)} habits, ${num(g.later_n)} later rounds</h4><div class="bars">${bar("When found", pct(g.found_right, g.found_n))}${bar("Later matches", pct(g.later_right, g.later_n), 1)}${bar("Team's usual site in later matches", pct(g.expected, g.later_n))}</div>` : "");
   main.innerHTML = `${finalSummary ? `<h2>${esc(finalSummary)}</h2><p class="lead">${esc(finalTestDetails(p.final_test))}</p>` : ""}
-    <p class="lead">Live read: Rival Report was right in ${t.right.toLocaleString("en-US")} of ${t.n.toLocaleString("en-US")} later rounds (${pct(t.right, t.n)}%), compared with the usual rate in earlier matches (${pct(h.right, h.n)}%).</p>
+    <p class="lead">Live read: Rival Report was right in ${t.right.toLocaleString("en-US")} of ${t.n.toLocaleString("en-US")} later rounds (${pct(t.right, t.n)}%), while guessing each team's usual site from earlier matches was right ${pct(h.right, h.n)}% of the time.</p>
     <div class="proof">
       <section><h3>Calling the site at ${x.window} seconds</h3><div class="bars">${bar("Team's usual site in earlier matches", pct(h.right, h.n))}${bar("Rival Report", pct(t.right, t.n), 1)}</div>
         <p class="quiet">Both guess on the same rounds. A blind call is correct 50% of the time on a two-site map and about 33% on a three-site map.</p></section>
@@ -332,7 +340,7 @@ function proof() {
       <section><h3>Do habits last?</h3><p>Each habit is found in a team's earlier matches, then checked in its later ones.</p>${later(tm, "A team's own habits")}${later(mp, "Other habits, most of them shared across teams")}
         <p class="quiet">Habits shared by many teams held up better in later matches than habits unique to one opponent. Trust the shared habits first.</p></section>
       <section><h3>What this cannot tell you</h3><ul style="padding-left:20px;margin-top:0">
-        <li>${x.used.toLocaleString("en-US")} of ${x.total_rounds.toLocaleString("en-US")} rounds reached a plant after ${x.window} seconds. Rounds stopped earlier have no known target.</li>
+        <li>We read ${x.matches.toLocaleString("en-US")} matches. ${x.used.toLocaleString("en-US")} of ${x.total_rounds.toLocaleString("en-US")} rounds reached a plant after ${x.window} seconds. Rounds stopped earlier have no known target.</li>
         <li>A defender may not see or hear everything listed here.</li>
         <li>Fakes are in the numbers. They are part of why no read is perfect.</li></ul></section></div>${evidenceNote}`;
 }
@@ -390,7 +398,8 @@ try {
     mapScanStarted = true;
     mapScanReady = true;
     state.mapScanFailed = results.some((result) => result.status === "rejected");
-    const preferred = defaultSheetMap([...loadedMaps].map(([id, map]) => ({ ...map, id })));
+    const all = [...loadedMaps].map(([id, map]) => ({ ...map, id }));
+    const preferred = openingSheet(all) ?? defaultSheetMap(all);
     if (preferred && ids.includes(preferred.mapId)) {
       initialId = preferred.mapId;
       initialTeam ??= preferred.teamId;

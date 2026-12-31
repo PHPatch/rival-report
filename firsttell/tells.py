@@ -91,6 +91,7 @@ def find_tells(rounds: list[dict], league: dict, n_sites: int,
         out.append({
             "feature": f, "site": s, "found": [k1, n1], "check": [k2, n2],
             "base": round(float(base1), 3), "base_check": round(base2, 3),
+            "usual": [int(base[1][s]), int(base[1].sum())],
             "league": [league_k, league_n],
             "status": "new" if n2 < MIN_CHECK else "held" if k2 / n2 > base2 else "faded",
             "kind": "team" if own else "map",
@@ -137,7 +138,7 @@ def final_test(rounds_by_team: dict[str, list[dict]], n_sites: int,
                zone_names: list[str] | None = None) -> dict:
     """Evaluate sheet habits on each team's last quarter of whole matches."""
     # A round that shows two habits is two calls on one round, so both are counted
-    totals = {"habits": 0, "calls": 0, "rounds": 0, "right": 0, "expected": 0.0}
+    totals = {"habits": 0, "calls": 0, "rounds": 0, "right": 0, "expected": 0.0, "guess": 0}
     for rounds in rounds_by_team.values():
         by_series: dict[str, list[dict]] = defaultdict(list)
         for r in rounds:
@@ -159,12 +160,14 @@ def final_test(rounds_by_team: dict[str, list[dict]], n_sites: int,
         totals["habits"] += len(selected)
         features = {tell["feature"] for tell in selected}
         totals["rounds"] += sum(not features.isdisjoint(r["seen"]) for r in held)
+        common = int(np.bincount([r["site"] for r in analysis], minlength=n_sites).argmax())
         for tell in selected:
             seen = [r for r in held if tell["feature"] in r["seen"]]
             right = sum(r["site"] == tell["site"] for r in seen)
             rate = (sum(r["site"] == tell["site"] for r in held) / len(held)) if held else 0
             totals["calls"] += len(seen)
             totals["right"] += right
+            totals["guess"] += sum(r["site"] == common for r in seen)
             totals["expected"] += len(seen) * rate
 
     return totals

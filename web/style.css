@@ -32,7 +32,7 @@ svg text{font-family:inherit;fill:var(--ink)}
 .tell b{font-size:17px}
 .tell .where{color:var(--soft);display:block}
 .sheet-heading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;margin-bottom:8px}
-.sheet-heading h2{margin:0}
+.sheet-heading h2{margin:0;flex:1 1 320px}
 .sheet-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 18px;margin:0 0 10px;padding:0 0 10px;border-bottom:1px solid var(--line)}
 .sheet-meta dt{font-size:12px;color:var(--soft)}
 .sheet-meta dd{margin:0;font-weight:600}
@@ -106,7 +106,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 24px 32px;font-size:13px;color:v
   :root{--ink:#000;--soft:#222;--line:#555;--board:#fff;--page:#fff;--s0:#000;--s1:#000;--s2:#000;--mid:#000;--good:#000;--bad:#000}
   html,body{background:#fff!important;color:#000!important}
   body{display:flex;flex-direction:column;min-height:10.2in;font:9pt/1.2 Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  header,.sample,.print-button{display:none!important}
+  header,.sample,.print-button,.see-home{display:none!important}
   main{flex:1;max-width:none;margin:0;padding:0 1.5pt}
   h2{font-size:19pt;line-height:1.1;margin:0 0 5pt}
   .sheet-heading{margin:0 0 6pt}

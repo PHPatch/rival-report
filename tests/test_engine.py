@@ -317,7 +317,7 @@ def test_backtest_beats_habit_on_sample(built):
 
 def test_build_reports_final_test_proof(built):
     final = built[0]["proof"]["final_test"]
-    assert set(final) == {"habits", "calls", "rounds", "right", "expected"}
+    assert set(final) == {"guess", "habits", "calls", "rounds", "right", "expected"}
     assert final["habits"] >= 0 and final["right"] <= final["calls"] and final["rounds"] <= final["calls"]
 
 

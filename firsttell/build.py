@@ -218,7 +218,7 @@ def pack_tell(t: dict, frame: MapFrame) -> dict:
         if ability != "fight":
             c = next(c for c in r["casts"] if c["ability"] == ability and c["t"] == when)
             dots.append(np.round(frame.to_view(c["at"])[0], 3).tolist() + [r["site"]])
-    return {**{x: t[x] for x in ("site", "found", "check", "base", "base_check",
+    return {**{x: t[x] for x in ("site", "found", "check", "base", "base_check", "usual",
                                  "league", "status", "kind")},
             "ability": ability, "zone": zone, "evidence": rows[::-1], "dots": dots}
 
@@ -270,7 +270,7 @@ def build(rounds: list[dict], out: Path, sample: bool) -> dict:
             by_map[r["map"]].append(r)
     out.mkdir(parents=True, exist_ok=True)
     maps = []
-    final = {"habits": 0, "calls": 0, "rounds": 0, "right": 0, "expected": 0.0}
+    final = {"habits": 0, "calls": 0, "rounds": 0, "right": 0, "expected": 0.0, "guess": 0}
     for name in sorted(by_map):
         if len(by_map[name]) < MIN_MAP_ROUNDS:
             continue
@@ -280,7 +280,7 @@ def build(rounds: list[dict], out: Path, sample: bool) -> dict:
         for r in by_map[name]:
             teams_by_id[r["attack"]["id"]].append(r)
         tested = final_test(teams_by_id, len(m["sites"]), [z["name"] for z in m["zones"]])
-        for key in ("habits", "calls", "rounds", "right", "expected"):
+        for key in ("habits", "calls", "rounds", "right", "expected", "guess"):
             final[key] += tested[key]
         (out / f"{name}.json").write_text(json.dumps(m, separators=(",", ":")))
         b = m["backtest"]
@@ -288,6 +288,7 @@ def build(rounds: list[dict], out: Path, sample: bool) -> dict:
               f"{b['habit']['right'] / b['test']:.0%}  tells {b['tells']['right'] / b['test']:.0%}"
               f"  team pages {len(m['teams'])}", flush=True)
     proof = total(maps)
+    proof["matches"] = len({r["series"] for r in rounds})
     proof["final_test"] = {**final, "expected": round(final["expected"], 1)}
     index = {
         "sample": sample, "window": WINDOW, "total_rounds": len(rounds),

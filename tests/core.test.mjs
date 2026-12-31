@@ -5,7 +5,7 @@ import {
   read, push, title, pct, sheet, ownHabits, sheetScore, startHere, reportCardLines, listHabitSummary, whatIf,
   sheetIsHome, sheetIntro, sheetIfLabel, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions, sheetSampleLabel, sheetIsOld, outline,
-  shortName, possessive, calibrationSummary, finalTestSummary, finalTestDetails, defaultSheetMap, liveOptions,
+  shortName, possessive, calibrationSummary, finalTestSummary, finalTestDetails, openingSheet, range, hiddenNote, defaultSheetMap, liveOptions,
 } from "../web/core.js";
 
 const m = JSON.parse(readFileSync(process.argv[2]));
@@ -21,6 +21,9 @@ assert.ok(Math.abs(p[0] + p[1] - 1) < 1e-9);
 assert.equal(push(m.model, [0.5, 0.5], ["never-seen@99"], "never-seen@99").points, 0);
 assert.equal(title("dark-cover"), "Dark Cover");
 assert.equal(pct(1, 0), 0);
+assert.deepEqual(range(119, 182), [58, 72]);
+assert.match(hiddenNote({ right: 119, calls: 182 }), /right 65% of the time/);
+assert.equal(hiddenNote(undefined), "");
 assert.equal(shortName("Team Red (Jun 2026)"), "Team Red");
 assert.equal(possessive("Foxes"), "Foxes'");
 assert.equal(whatIf({ site: 0, status: "held", check: [1, 1] }, ["A site"])[0].text, "right in 1 of 1 later round.");
@@ -29,11 +32,11 @@ assert.equal(calibrationSummary([
 ]), "It was too sure in 2 of 3 ranges with at least 20 rounds; the largest gap was 20 percentage points.");
 assert.equal(calibrationSummary([]), "No ranges had at least 20 rounds to check calibration.");
 assert.equal(finalTestSummary({ habits: 2, calls: 10, rounds: 9, right: 7, expected: 4.2 }),
-  "We hid each team's newest matches, then checked the sheet: 70% right. Their usual site: 42%.");
+  "We hid each team's newest matches, then checked the sheet: 70% right.");
 assert.equal(finalTestSummary({ habits: 58, calls: 182, rounds: 169, right: 119, expected: 83.72 }),
-  "We hid each team's newest matches, then checked the sheet: 65% right. Their usual site: 46%.");
+  "We hid each team's newest matches, then checked the sheet: 65% right.");
 assert.equal(finalTestDetails({ habits: 58, calls: 182, rounds: 169, right: 119, expected: 83.72 }),
-  "Right in 119 of 182 calls, made by 58 habits on 169 rounds. The hidden matches played no part in choosing them.");
+  "Right in 119 of 182 calls, made by 58 habits on 169 rounds. That is a small test: the true rate is probably between 58% and 72%. The teams went to those sites 46% of the time anyway.");
 assert.equal(finalTestSummary({ habits: 0, calls: 0, rounds: 0, right: 0, expected: 0 }), "");
 const liveModel = { bias: [0, 0], weights: Object.fromEntries(
   Array.from({ length: 11 }, (_, i) => [`ability-${i}@0`, [i / 10, -i / 10]])
@@ -239,6 +242,8 @@ const defaultMaps = [
   { id: "best-file", map: "best", zones: [], teams: [{ id: "best-c9", name: "Cloud9", tells: [habit("best", "held", 9, 12, 0.2)] }] },
   { map: "other", zones: [], teams: [{ id: "other", name: "Other", tells: [habit("other", "held", 9, 20, 0.2)] }] },
 ];
+assert.equal(openingSheet(defaultMaps), null);
+assert.deepEqual(openingSheet([...defaultMaps, { map: "full", zones: [], teams: [{ id: "rival", name: "Rival", tells: [habit("a", "held", 8, 9, 0.4)] }] }]), { mapId: "full", teamId: "rival" });
 assert.deepEqual(defaultSheetMap(defaultMaps), { mapId: "best-file", teamId: "best-c9" });
 
 // The map outline: a square room with a pillar is two closed loops, a speck is none, and nothing strays outside.

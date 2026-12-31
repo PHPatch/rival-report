@@ -59,14 +59,28 @@ export function calibrationSummary(bins, minRounds = 20) {
   return `It was too sure in ${overconfident.length} of ${measured.length} ranges with at least ${minRounds} rounds; the largest gap was ${displayGap} percentage points.`;
 }
 
+/** A 95% range for right out of n (Wilson), in whole percent. */
+export function range(right, n) {
+  const z = 1.96, p = right / n, mid = p + z * z / (2 * n), half = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n));
+  return [mid - half, mid + half].map((v) => Math.round(100 * v / (1 + z * z / n)));
+}
+
+/** What the counts on a sheet are worth, given how such habits did on hidden matches. */
+export const hiddenNote = (test) => test?.calls > 0
+  ? `These counts helped choose the habits, so they run high. On hidden matches, habits picked this way were right ${pct(test.right, test.calls)}% of the time.` : "";
+
+const usualCount = (tell) => tell.usual ? ` (${tell.usual[0]} of ${tell.usual[1]} rounds)` : "";
+
 export function finalTestSummary(test) {
   if (!test || !Number.isFinite(test.calls) || test.calls <= 0) return "";
-  return `We hid each team's newest matches, then checked the sheet: ${pct(test.right, test.calls)}% right. Their usual site: ${pct(test.expected ?? 0, test.calls)}%.`;
+  return `We hid each team's newest matches, then checked the sheet: ${pct(test.right, test.calls)}% right.`;
 }
 
 export function finalTestDetails(test) {
   if (!test || !Number.isFinite(test.calls) || test.calls <= 0) return "";
-  return `Right in ${test.right} of ${test.calls} calls, made by ${test.habits ?? 0} habits on ${test.rounds} rounds. The hidden matches played no part in choosing them.`;
+  const [low, high] = range(test.right, test.calls);
+  const guess = Number.isFinite(test.guess) ? ` Guessing each team's most common site would have been right ${pct(test.guess, test.calls)}% of the time.` : "";
+  return `Right in ${test.right} of ${test.calls} calls, made by ${test.habits ?? 0} habits on ${test.rounds} rounds. That is a small test: the true rate is probably between ${low}% and ${high}%. The teams went to those sites ${pct(test.expected ?? 0, test.calls)}% of the time anyway.${guess}`;
 }
 
 const SHEET_MIN_ROUNDS = 5;
@@ -135,6 +149,15 @@ export function startHere(maps) {
     || b.firstHabit.check[1] - a.firstHabit.check[1]);
 }
 
+/** The fullest opponent sheet, so the first screen shows what the page can do. */
+export function openingSheet(maps) {
+  const best = maps.flatMap((map) => (map.teams ?? []).filter((team) => !sheetIsHome(team)).map((team) => {
+    const solid = sheet(team, map.zones).filter((tell) => tell.check[1] >= SHEET_MIN_ROUNDS);
+    return { mapId: map.id ?? map.map, teamId: team.id, habits: solid.length, rounds: solid.reduce((sum, tell) => sum + tell.check[1], 0) };
+  })).filter((x) => x.habits).sort((a, b) => Math.min(b.habits, 2) - Math.min(a.habits, 2) || b.rounds - a.rounds)[0];
+  return best ? { mapId: best.mapId, teamId: best.teamId } : null;
+}
+
 export function defaultSheetMap(maps) {
   const candidates = maps.flatMap((map) => (map.teams ?? [])
     .filter((team) => sheetIsHome(team))
@@ -161,7 +184,7 @@ export function whatIf(tell, sites, home = false) {
       label: "What they can read",
       text: noLaterRounds ? "there are no later rounds to check this against." : `${site}, right in ${right} of ${rounds} later ${roundWord(rounds)}.`,
     },
-    { label: "Without it", text: `we go there ${pct(tell.base_check ?? 0, 1)}% of the time.` },
+    { label: "Without it", text: `we go there ${pct(tell.base_check ?? 0, 1)}% of the time${usualCount(tell)}.` },
     { label: "To break it", text: "show it, then go somewhere else at least once a half." },
   ];
   return [
@@ -173,7 +196,7 @@ export function whatIf(tell, sites, home = false) {
     },
     {
       label: "Hold your normal defense",
-      text: `they go there ${pct(tell.base_check ?? 0, 1)}% of the time anyway.`,
+      text: `they go there ${pct(tell.base_check ?? 0, 1)}% of the time anyway${usualCount(tell)}.`,
     },
     {
       label: "If you're wrong",
