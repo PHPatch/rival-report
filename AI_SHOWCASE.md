@@ -45,7 +45,7 @@ Updated firsttell/build.py
   29 passed in 2.80s
 ```
 
-- **It built a second engine from one page of rules.** Prompt 18 described setups, how to test them and what to keep out of the data files. Claude had already tried the idea in a rough script on the real matches: 46% against 25%. Junie's version, which never saw a real match, gave 45% against 24%.
+- **It built a second engine from one page of rules.** Prompt 18 described setups, how to test them and what to keep out of the data files. Claude had already tried the idea in a rough script on the real matches: 46% against 25%. Junie's version, which never saw a real match, gave 45% against 24%. Our own review then found that its "rounds" were checks, since one round can test two or three setups. Claude split the counts and added two harder comparisons.
 
 ## What it got wrong, and how we caught it
 

@@ -14,13 +14,17 @@ Rival Report helps VALORANT coaches prepare for the next opponent. It finds earl
 - **Drill:** watch the first 20 seconds of a real round and call the site against the tool.
 - **Proof:** the results below, with the gaps.
 
+**One finding about Cloud9:** on Haven, their Game Changers team set the same Cypher cage, left lane near the site, in 20 of the 38 rounds they played Cypher (53%). Other teams do that in 14%. It came back in 10 of the 21 newest rounds. The data is 4 matches, July to September 2026.
+
 ## Does it work?
 
 | Test | Size | Rival Report | Compare with |
 |---|---|---|---|
 | Habit sheet, on matches hidden from it | 182 calls | 65% | 46%: how often teams went to those sites anyway |
 | Live read, on later matches | 8,320 rounds | 62% | 48%: guessing each team's usual site |
-| Setups, on matches hidden from them | 1,978 rounds | came back in 45% | 24%: how often other teams use the same spot |
+| Setups, on matches hidden from them | 1,978 checks in 1,604 rounds | came back in 45% | 24%: how often other teams use the same spot |
+
+A setups check is one setup in one hidden round where the team played that agent. Counting every hidden round, setups came back 32% of the time, because teams change agents. Simply picking each team's most frequent setups, instead of using our rule, gets 32% on the checks above.
 
 For the first and last tests, each team's newest quarter of matches was held back. The sheet's rule picked 58 habits from the older matches, and only then were the hidden ones counted. Those habits made 182 calls on 169 different rounds. They come from 21 teams. That is a small sample, so read 65% as roughly 58 to 72%.
 
