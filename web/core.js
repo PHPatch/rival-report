@@ -53,14 +53,14 @@ export function calibrationSummary(bins, minRounds = 20) {
   const largest = overconfident.length ? Math.max(...overconfident) : 0;
   const gap = Math.round(largest * 10) / 10;
   const displayGap = Number.isInteger(gap) ? gap : gap.toFixed(1);
-  return `It was too sure in ${overconfident.length} of ${measured.length} ranges with at least ${minRounds} rounds; the largest gap was ${displayGap} percentage points.`;
+  return `Counted: It was too sure in ${overconfident.length} of ${measured.length} ranges with at least ${minRounds} rounds. Calculated: the largest gap was ${displayGap} percentage points.`;
 }
 
 export function finalTestSummary(test) {
   if (!test || !Number.isFinite(test.rounds) || test.rounds <= 0) return "";
   const habits = test.habits ?? 0;
   const habitWord = habits === 1 ? "habit" : "habits";
-  return `Across ${habits} ${habitWord} from the Habit sheet, the predicted site was hit in ${test.right} of ${test.rounds} held-back rounds (${pct(test.right, test.rounds)}%), compared with each team's usual site in those rounds (${pct(test.expected ?? 0, test.rounds)}%). The held-back matches were not used to choose the habits.`;
+  return `Counted: ${habits} ${habitWord} from the Habit sheet; the predicted site was hit in ${test.right} of ${test.rounds} held-back rounds. Calculated: ${pct(test.right, test.rounds)}% right, compared with each team's usual site rate of ${pct(test.expected ?? 0, test.rounds)}%. The held-back matches were not used to choose the habits.`;
 }
 
 const SHEET_MIN_ROUNDS = 5;
@@ -130,22 +130,40 @@ export function startHere(maps) {
 }
 
 export function sheetExpectation(tell, sites) {
-  const expectation = `${sites[tell.site]}, ${tell.check[0]} of ${tell.check[1]} later rounds, ${usualRateLabel(tell.base_check ?? 0, "later matches")}`;
+  const expectation = `Counted: ${sites[tell.site]} in ${tell.check[0]} of ${tell.check[1]} later rounds. Calculated: ${usualRateLabel(tell.base_check ?? 0, "later matches")}`;
   const sample = sheetSampleLabel(tell);
   return sample ? `${expectation}. ${sample}` : expectation;
 }
 
-export function advice(tell, sites) {
-  if (tell.status === "faded") return "Do not act on this: it stopped working in later matches.";
-  if (tell.status === "new") return "Watch for it, but do not rotate on it yet: too few later rounds.";
-  const site = sites[tell.site].toLowerCase();
-  const lean = site.replace(" site", "").replace(/^[abc]$/, (m) => m.toUpperCase());
-  return sheetSampleLabel(tell)
-    ? `Lean ${lean}, but stay ready to turn.`
-    : `Lean ${lean}, keep one player home.`;
+export function whatIf(tell, sites, home = false) {
+  const [right, rounds] = tell.check;
+  const site = sites[tell.site];
+  const lean = site.toLowerCase().replace(" site", "").replace(/^[abc]$/, (m) => m.toUpperCase());
+  const missed = rounds - right;
+  return [
+    {
+      label: home ? "If they notice" : `Lean ${lean}`,
+      kind: "Counted",
+      text: home
+        ? `the read would have been right in ${right} of ${rounds} later rounds.`
+        : `would have been right in ${right} of ${rounds} later rounds.`,
+    },
+    {
+      label: home ? "If you change it up" : "Play your normal defense",
+      kind: "Calculated",
+      text: home
+        ? `we went to ${site} ${pct(tell.base_check ?? 0, 1)}% of the time anyway.`
+        : `they go to ${site} ${pct(tell.base_check ?? 0, 1)}% of the time anyway.`,
+    },
+    {
+      label: home ? "If they read it wrong" : "If the read is wrong",
+      kind: "Counted",
+      text: missed
+        ? `${home ? "they" : "it"} missed in ${missed} of ${rounds} ${rounds === 1 ? "round" : "rounds"}, so keep one player home.`
+        : `it has not missed yet, but ${rounds} ${rounds === 1 ? "round is" : "rounds is"} not many.`,
+    },
+  ];
 }
-
-export const sheetDo = advice;
 
 export function sheetIntro(window) {
   const duration = Math.floor(window);

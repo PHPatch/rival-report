@@ -1,5 +1,5 @@
 import {
-  read, best, push, pct, title, advice, sheet, ownHabits, startHere, sheetExpectation,
+  read, best, push, pct, title, sheet, whatIf, ownHabits, startHere, sheetExpectation,
   sheetIsHome, sheetIntro, sheetIfLabel, sheetBreakAdvice, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions, sheetSampleLabel, sheetIsOld, outline,
   usualRateLabel, calibrationSummary, finalTestSummary, liveOptions,
@@ -20,6 +20,9 @@ const who = (ability) => (state.map.abilities[ability] || []).map(title).join(" 
 const spot = (z) => state.map.zones[z].name.replace(/ \(\d+\)$/, "");
 const num = (n) => n.toLocaleString("en-US");
 const day = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+const evidenceNote = `<div class="quiet evidence-note"><p>Counted = straight from rounds; Calculated = a rate or an average.</p><p>These comparisons use past rounds, not a simulation. The data does not show why a team did something, or where players stood between events.</p></div>`;
+const whatIfBox = (tell, home = false) => `<section class="what-if" aria-label="What if?"><h3>What if?</h3>${whatIf(tell, state.map.sites, home)
+  .map((row) => `<p><span class="kind">${row.kind}:</span> <b>${esc(row.label)}:</b> ${esc(row.text)}</p>`).join("")}</section>`;
 
 async function load(path) {
   const r = await fetch(path);
@@ -70,7 +73,7 @@ function board(inside = "", note = "") {
     ${sites}${inside}</svg><p>${note}</p></div>`;
 }
 
-const splitBar = (p) => `<div class="split" role="img" aria-label="${p.map((v, i) => `${word(i)} ${Math.round(v * 100)}%`).join(", ")}">${p
+const splitBar = (p) => `<div class="split" role="img" aria-label="Calculated: ${p.map((v, i) => `${word(i)} ${Math.round(v * 100)}%`).join(", ")}">${p
   .map((v, i) => `<div style="flex:${Math.max(v, 0.001)} 1 0;background:${colour(i)};${v < 0.04 ? "padding:0" : ""}">${v >= 0.16 ? `${word(i)} ${Math.round(v * 100)}%` : v >= 0.06 ? Math.round(v * 100) + "%" : ""}</div>`).join("")}</div>`;
 
 /* ---------- report ---------- */
@@ -87,12 +90,12 @@ function report() {
   const head = !t.tells.length ? `No clear early habits for ${esc(t.name)} on ${title(m.map)}`
     : `${esc(t.name)}'s early habits on ${title(m.map)}`;
   main.innerHTML = `<h2>${head}</h2>
-    <p class="lead">${t.tells.length ? `The report found ${t.tells.length} early ${t.tells.length === 1 ? "habit" : "habits"} that ${t.tells.length === 1 ? "points" : "point"} to a site in the first ${state.index.window} seconds; ${live} held up in later matches.` : `No early habit was strong enough to include.`}
-    Based on ${t.rounds} attack rounds in ${t.matches} matches, ${day(t.from)} to ${day(t.to)}.</p>
+    <p class="lead">${t.tells.length ? `Counted: ${t.tells.length} early ${t.tells.length === 1 ? "habit" : "habits"} point to a site in the first ${state.index.window} seconds; Counted: ${live} held up in later matches.` : `No early habit was strong enough to include.`}
+    Counted: ${t.rounds} attack rounds in ${t.matches} matches, ${day(t.from)} to ${day(t.to)}.</p>${evidenceNote}
     <div class="two">${board(dots, note)}<section>
-      <h3>Sites they hit across all rounds</h3>${splitBar(t.split.map((v) => v / sum))}
+      <h3>Sites they hit across all rounds <span class="kind">Calculated</span></h3>${splitBar(t.split.map((v) => v / sum))}
       ${t.tells.length ? `<h3>What to look for</h3>` : `<p>With this many rounds, nothing they do early points to one site clearly enough. That is a real answer: hold your default.</p>`}
-      ${t.tells.map((x, i) => card(x, i)).join("")}</section></div>`;
+      ${t.tells.map((x, i) => card(x, i, t)).join("")}</section></div>`;
   main.querySelectorAll(".tell").forEach((b) => b.addEventListener("click", () => {
     const i = +b.dataset.i;
     state.open = state.open === i ? -1 : i;
@@ -108,7 +111,7 @@ function startHereSection(entries) {
   const links = visible.map((entry) => {
     const tell = entry.firstHabit;
     const [right, rounds] = tell.check;
-    const summary = `${title(entry.map.map)}, ${entry.teamName}: ${title(tell.ability)} points to ${entry.map.sites[tell.site].toLowerCase().replace(/^[abc] /, (m) => m.toUpperCase())}, ${right} of ${rounds} later rounds (${usualRateLabel(tell.base_check ?? 0, "later matches")})${sheetSampleLabel(tell) ? ". Small sample" : ""}`;
+    const summary = `${title(entry.map.map)}, ${entry.teamName}: ${title(tell.ability)} points to ${entry.map.sites[tell.site].toLowerCase().replace(/^[abc] /, (m) => m.toUpperCase())}, Counted: ${right} of ${rounds} later rounds (Calculated: ${usualRateLabel(tell.base_check ?? 0, "later matches")})${sheetSampleLabel(tell) ? ". Small sample" : ""}`;
     return `<li><a class="start-link" href="#sheet" data-map="${esc(entry.map.map)}" data-team="${esc(entry.teamId)}">${esc(summary)}</a></li>`;
   }).join("");
   return `<section class="start-here"><h3>Habits that held up, by team and map</h3>
@@ -137,19 +140,20 @@ function tellSheet() {
       <div><dt>Team</dt><dd>${esc(t.name)}</dd></div>
       <div><dt>Map</dt><dd>${esc(title(state.map.map))}</dd></div>
       <div><dt>Dates</dt><dd>${day(t.from)}–${day(t.to)}</dd></div>
-      <div><dt>Matches</dt><dd>${num(t.matches)}</dd></div>
+      <div><dt>Matches</dt><dd>Counted: ${num(t.matches)}</dd></div>
     </dl>
+    ${evidenceNote}
     ${tells.length ? `<p class="lead">${esc(sheetIntro(state.index.window))}</p>` : ""}
     ${breakAdvice ? `<p class="lead">${esc(breakAdvice)}</p>` : ""}
     ${tells.length ? `<div class="two">${board(markers, "The numbers show where each habit happens.")}<ol class="sheet">${tells.map((x, i) => `<li>
       <div>
         <span><b>${i + 1}. ${sheetIfLabel(t)}</b> ${esc(title(x.ability))}${who(x.ability) ? ` (${esc(who(x.ability))})` : ""} in the ${esc(sheetSpotLabel(x, tells, state.map.zones, i))}.</span>
         <span><b>Expect:</b> ${esc(sheetExpectation(x, state.map.sites))}.</span>
-        ${home ? "" : `<span><b>Do:</b> ${esc(advice(x, state.map.sites))}</span>`}
+        ${whatIfBox(x, home)}
       </div>
     </li>`).join("")}</ol></div>` : `<p class="sheet-empty">${esc(sheetEmptyMessage(t))}</p>
       <div class="two">${board("", "Drawn only from where players have been.")}<section>
-        <h3>${home ? "Where we plant" : "Sites they hit"}, across all rounds</h3>${splitBar(t.split.map((v) => v / sum))}
+        <h3>${home ? "Where we plant" : "Sites they hit"}, across all rounds <span class="kind">Calculated</span></h3>${splitBar(t.split.map((v) => v / sum))}
       </section></div>`}
     ${startHereSection(entries)}`;
   $("#print").addEventListener("click", () => window.print());
@@ -167,16 +171,16 @@ function tellSheet() {
 
 const zoneRing = (z) => { const [x, y] = state.map.zones[z].at; return `<circle cx="${x}" cy="${y}" r=".062" fill="none" stroke="var(--ink)" stroke-width=".005" stroke-dasharray=".016 .01"/>`; };
 
-function card(x, i) {
+function card(x, i, team) {
   const k = x.found[0] + x.check[0], n = x.found[1] + x.check[1], open = state.open === i;
-  const league = x.league[1] >= 20 ? `Other teams: ${pct(...x.league)}%` : "Other teams: too few rounds";
+  const league = x.league[1] >= 20 ? `Calculated: Other teams ${pct(...x.league)}%` : "Other teams: too few rounds";
   return `<button class="tell" data-i="${i}" aria-expanded="${open}">
     <span class="top"><b>${title(x.ability)}${who(x.ability) ? ` <span style="font-weight:400">(${esc(who(x.ability))})</span>` : ""}</b><span class="tag ${x.status}">${STATUS[x.status]}</span></span>
     <span class="where">${spot(x.zone)}. ${x.kind === "team" ? "This team's own habit" : x.league[1] < 20 ? "Few other teams use it here" : "Other teams show it too"}.</span>
-    <span class="top" style="margin-top:8px"><b style="color:${colour(x.site)}">${word(x.site)}, ${k} of ${n} rounds</b><span>${pct(k, n)}%</span></span>
+    <span class="top" style="margin-top:8px"><b style="color:${colour(x.site)}">Counted: ${word(x.site)}, ${k} of ${n} rounds</b><span>Calculated: ${pct(k, n)}%</span></span>
     <span class="meter" style="display:block"><i style="width:${pct(k, n)}%;background:${colour(x.site)}"></i><u style="left:${Math.round(x.base * 100)}%"></u></span>
-    <span class="facts"><span>${usualRateLabel(x.base, "earlier matches")}</span><span>${league}</span><span>Later matches: ${x.check[1] ? `${x.check[0]} of ${x.check[1]}` : "none yet"}</span></span>
-  </button>${open ? `<div class="more"><p style="margin-top:0">${esc(advice(x, state.map.sites))}</p>${x.evidence.length ? `<h3>Latest rounds to watch</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Against</th><th>Round</th><th>Seen at</th><th>Planted</th></tr></thead><tbody>
+    <span class="facts"><span>Calculated: ${usualRateLabel(x.base, "earlier matches")}</span><span>${league}</span><span>Later matches (Counted): ${x.check[1] ? `${x.check[0]} of ${x.check[1]}` : "none yet"}</span></span>
+  </button>${open ? `<div class="more">${whatIfBox(x, sheetIsHome(team))}${x.evidence.length ? `<h3>Latest rounds to watch</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Against</th><th>Round (Counted)</th><th>Seen at (Counted seconds)</th><th>Planted</th></tr></thead><tbody>
     ${x.evidence.map((r) => `<tr><td>${day(r[0])}</td><td>${esc(r[1])}</td><td>${r[2]}</td><td>${r[3]} s</td><td style="color:${colour(r[4])};font-weight:600">${word(r[4])}</td></tr>`).join("")}</tbody></table></div>` : ""}</div>` : ""}`;
 }
 
@@ -312,23 +316,22 @@ function paint(q) {
 function proof() {
   const x = state.index, p = x.proof, h = p.habit, t = p.tells, tm = p.tells_later.team, mp = p.tells_later.map;
   const finalSummary = finalTestSummary(p.final_test);
-  const bar = (label, v, on) => `<span>${label}</span><i class="${on ? "on" : ""}" style="width:${v}%"></i><b>${v}%</b>`;
-  const later = (g, name) => (g.later_n ? `<h4 style="margin:18px 0 8px">${name}: ${num(g.tells)} found, ${num(g.later_n)} later rounds</h4><div class="bars">${bar("When found", pct(g.found_right, g.found_n))}${bar("Later matches", pct(g.later_right, g.later_n), 1)}${bar("Team's usual site in later matches", pct(g.expected, g.later_n))}</div>` : "");
+  const bar = (label, v, on) => `<span>${label}</span><i class="${on ? "on" : ""}" style="width:${v}%"></i><b>Calculated: ${v}%</b>`;
+  const later = (g, name) => (g.later_n ? `<h4 style="margin:18px 0 8px">${name}: Counted: ${num(g.tells)} habits, ${num(g.later_n)} later rounds</h4><div class="bars">${bar("When found", pct(g.found_right, g.found_n))}${bar("Later matches", pct(g.later_right, g.later_n), 1)}${bar("Team's usual site in later matches", pct(g.expected, g.later_n))}</div>` : "");
   main.innerHTML = `${finalSummary ? `<h2>${esc(finalSummary)}</h2>` : ""}
     <h2>Live read</h2>
-    <p class="lead">In later matches, Rival Report was right ${pct(t.right, t.n)}% of the time (${t.right.toLocaleString("en-US")} of ${t.n.toLocaleString("en-US")} rounds), versus the team's usual site from earlier matches at ${pct(h.right, h.n)}%. Rival Report uses each map's earlier 70% of rounds to make its read; these later rounds were not used to fit it.</p>
+    <p class="lead">Counted: Rival Report was right in ${t.right.toLocaleString("en-US")} of ${t.n.toLocaleString("en-US")} later rounds. Calculated: ${pct(t.right, t.n)}% right, versus the team's usual site rate from earlier matches of ${pct(h.right, h.n)}%. Rival Report uses each map's earlier Calculated: 70% of rounds to make its read; these later rounds were not used to fit it.</p>${evidenceNote}
     <div class="proof">
       <section><h3>Calling the site at ${x.window} seconds</h3><div class="bars">${bar("Team's usual site in earlier matches", pct(h.right, h.n))}${bar("Rival Report", pct(t.right, t.n), 1)}</div>
         <p class="quiet">Both guess on the same rounds. Some maps have three sites, so a blind guess is right less than half the time.</p></section>
-      <section><h3>When it says a number, does it mean it?</h3><table><thead><tr><th>It said</th><th>Rounds</th><th>It was right</th></tr></thead><tbody>
+      <section><h3>When it says a number, does it mean it?</h3><table><thead><tr><th>Calculated: It said</th><th>Counted: Rounds</th><th>Calculated: It was right</th></tr></thead><tbody>
         ${p.bins.filter((b) => b[1] >= 20).map((b) => `<tr><td>${Math.round((100 * b[3]) / b[1])}%</td><td>${b[1].toLocaleString("en-US")}</td><td>${pct(b[2], b[1])}%</td></tr>`).join("")}</tbody></table><p class="quiet">${calibrationSummary(p.bins)}</p></section>
       <section><h3>Do habits last?</h3><p>Each habit is found in a team's earlier matches, then checked in its later ones.</p>${later(tm, "A team's own habits")}${later(mp, "Habits shared across teams")}
         <p class="quiet">Habits shared by many teams held up better in later matches than habits unique to one opponent. Trust the shared habits first.</p></section>
       <section><h3>What this cannot tell you</h3><ul style="padding-left:20px;margin-top:0">
-        <li>Only rounds that reached a plant after ${x.window} seconds count: ${x.used.toLocaleString("en-US")} of ${x.total_rounds.toLocaleString("en-US")} rounds. Rounds stopped earlier have no known target.</li>
-        <li>Positions are where the player stood, not where the utility landed.</li>
+        <li>Counted: ${x.used.toLocaleString("en-US")} of ${x.total_rounds.toLocaleString("en-US")} rounds reached a plant after ${x.window} seconds. Rounds stopped earlier have no known target.</li>
         <li>A defender may not see or hear everything listed here.</li>
-        <li>Fakes are in the numbers. They are part of why no read is 100%.</li></ul></section></div>`;
+        <li>Fakes are in the numbers. They are part of why no read is perfect.</li></ul></section></div>`;
 }
 
 const none = () => { main.innerHTML = `<h2>No team has enough rounds on this map</h2>`; };
