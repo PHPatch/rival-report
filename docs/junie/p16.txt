@@ -1,0 +1,21 @@
+My last request made the pages hard to read: "Counted:" and "Calculated:" now sit in front of almost every number. A coach must get the sheet in ten seconds. Fix it.
+
+1. Remove every "Counted" and "Calculated" label and the sentence that defines them, on all pages. Keep one quiet line at the bottom of the sheet, Report and Proof: "Every count comes from real rounds, and percentages are worked out from those counts. The data does not show why a team did something, or where players stood between events."
+2. Each habit on an opponent's sheet becomes exactly this, with no "Expect" line and no repeated number:
+   1. If you see: Dark Cover (Omen) in the left lane, by spawn
+   Lean C site: right in 8 of 9 later rounds.
+   Hold your normal defense: they go there 40% of the time anyway.
+   If you're wrong: it missed 1 of 9, so keep one player home.
+   With no misses, the last line is "If you're wrong: no misses yet, but 4 rounds is a small sample."
+   "What if you..." may be a small heading above the two choices, once per habit.
+3. On Cloud9's own sheet:
+   1. If we show: Dark Cover (Omen) in the left lane, halfway
+   What they can read: C site, right in 4 of 5 later rounds.
+   Without it: we go there 34% of the time.
+   To break it: show it, then go somewhere else at least once a half.
+   Never tell our own team to "keep one player home".
+4. List lines read: "Haven, Cloud9: Poison Cloud means C site, 7 of 9 (usually 50%)", plus "small sample" when it is.
+5. Report card: one line "A site in 10 of 11 rounds (91%). Usually 49% in the same matches." Then "Later matches: 4 of 4, small sample". Table headings are Date, Against, Round, Seen at, Planted.
+6. Proof page heading: "We hid each team's newest matches, then checked the sheet: 65% right. Their usual site: 46%." using the real numbers, and under it "119 of 182 rounds, from 58 habits. The hidden matches played no part in choosing them." Then the Live read result in one plain sentence. The Proof page is 437 px wide on a 375 px phone: fix that.
+7. The page opens on Cloud9's sheet for the map whose first habit has the most later rounds, not on the first map in the file.
+Update the tests to the new text. Read each page once more as the coach. Run all tests. Don't commit.

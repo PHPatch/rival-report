@@ -49,18 +49,21 @@ export function calibrationSummary(bins, minRounds = 20) {
   const overconfident = measured
     .map(([, rounds, right, confidence]) => 100 * (confidence - right) / rounds)
     .filter((gap) => gap > 0);
-  if (!measured.length) return `Counted: No ranges had at least ${minRounds} rounds to check calibration.`;
+  if (!measured.length) return `No ranges had at least ${minRounds} rounds to check calibration.`;
   const largest = overconfident.length ? Math.max(...overconfident) : 0;
   const gap = Math.round(largest * 10) / 10;
   const displayGap = Number.isInteger(gap) ? gap : gap.toFixed(1);
-  return `Counted: It was too sure in ${overconfident.length} of ${measured.length} ranges with at least ${minRounds} rounds. Calculated: the largest gap was ${displayGap} percentage points.`;
+  return `It was too sure in ${overconfident.length} of ${measured.length} ranges with at least ${minRounds} rounds; the largest gap was ${displayGap} percentage points.`;
 }
 
 export function finalTestSummary(test) {
   if (!test || !Number.isFinite(test.rounds) || test.rounds <= 0) return "";
-  const habits = test.habits ?? 0;
-  const habitWord = habits === 1 ? "habit" : "habits";
-  return `Counted: ${habits} ${habitWord} from the Habit sheet; the predicted site was hit in ${test.right} of ${test.rounds} held-back rounds. Calculated: ${pct(test.right, test.rounds)}% right, compared with each team's usual site rate of ${pct(test.expected ?? 0, test.rounds)}%. The held-back matches were not used to choose the habits.`;
+  return `We hid each team's newest matches, then checked the sheet: ${pct(test.right, test.rounds)}% right. Their usual site: ${pct(test.expected ?? 0, test.rounds)}%.`;
+}
+
+export function finalTestDetails(test) {
+  if (!test || !Number.isFinite(test.rounds) || test.rounds <= 0) return "";
+  return `${test.right} of ${test.rounds} rounds, from ${test.habits ?? 0} habits. The hidden matches played no part in choosing them.`;
 }
 
 const SHEET_MIN_ROUNDS = 5;
@@ -129,48 +132,77 @@ export function startHere(maps) {
     || b.firstHabit.check[1] - a.firstHabit.check[1]);
 }
 
-export function sheetExpectation(tell, sites) {
-  const expectation = `Counted: ${sites[tell.site]} in ${tell.check[0]} of ${tell.check[1]} later rounds. Calculated: ${usualRateLabel(tell.base_check ?? 0, "later matches")}`;
-  const sample = sheetSampleLabel(tell);
-  return sample ? `${expectation}. ${sample}` : expectation;
+export function defaultSheetMap(maps) {
+  const candidates = maps.flatMap((map) => (map.teams ?? [])
+    .filter((team) => sheetIsHome(team))
+    .flatMap((team) => {
+      const firstHabit = sheet(team, map.zones)[0];
+      return firstHabit ? [{ mapId: map.id ?? map.map, teamId: team.id, rounds: firstHabit.check[1] }] : [];
+    }))
+    .sort((a, b) => b.rounds - a.rounds);
+  const best = candidates[0];
+  return best ? { mapId: best.mapId, teamId: best.teamId } : null;
 }
 
 export function whatIf(tell, sites, home = false) {
   const [right, rounds] = tell.check;
   const site = sites[tell.site];
-  const lean = site.toLowerCase().replace(" site", "").replace(/^[abc]$/, (m) => m.toUpperCase());
   const missed = rounds - right;
   const noLaterRounds = rounds <= 0;
-  const leanLabel = tell.status === "faded" ? `Past lean ${lean}`
-    : tell.status === "new" ? `Unconfirmed lean ${lean}`
-      : home ? "If they notice" : `Lean ${lean}`;
+  const sample = rounds < SHEET_MIN_ROUNDS;
+  const leanLabel = tell.status === "faded" ? `Past lean ${site}`
+    : tell.status === "new" ? `Unconfirmed lean ${site}`
+      : `Lean ${site}`;
+  if (home) return [
+    {
+      label: "What they can read",
+      text: noLaterRounds ? "there are no later rounds to check this against." : `${site}, right in ${right} of ${rounds} later rounds.`,
+    },
+    { label: "Without it", text: `we go there ${pct(tell.base_check ?? 0, 1)}% of the time.` },
+    { label: "To break it", text: "show it, then go somewhere else at least once a half." },
+  ];
   return [
     {
       label: leanLabel,
-      kind: "Counted",
       text: noLaterRounds
-        ? "there are no later rounds to check this against."
-        : home
-          ? `the read would have been right in ${right} of ${rounds} later rounds.`
-          : `would have been right in ${right} of ${rounds} later rounds.`,
+        ? "no later rounds to check this against."
+        : `right in ${right} of ${rounds} later rounds.`,
     },
     {
-      label: home ? "If you change it up" : "Play your normal defense",
-      kind: "Calculated",
-      text: home
-        ? `we went to ${site} ${pct(tell.base_check ?? 0, 1)}% of the time anyway.`
-        : `they go to ${site} ${pct(tell.base_check ?? 0, 1)}% of the time anyway.`,
+      label: "Hold your normal defense",
+      text: `they go there ${pct(tell.base_check ?? 0, 1)}% of the time anyway.`,
     },
     {
-      label: home ? "If they read it wrong" : "If the read is wrong",
-      kind: "Counted",
+      label: "If you're wrong",
       text: noLaterRounds
-        ? "there are no later rounds to count misses in."
+        ? "no later rounds to count misses in."
         : missed
-        ? `${home ? "they" : "it"} missed in ${missed} of ${rounds} ${rounds === 1 ? "round" : "rounds"}, so keep one player home.`
-        : `it has not missed yet, but ${rounds} ${rounds === 1 ? "round is" : "rounds is"} not many.`,
+        ? `it missed ${missed} of ${rounds}, so keep one player home.${sample ? " Small sample." : ""}`
+        : `no misses yet, but ${rounds} ${rounds === 1 ? "round is" : "rounds is"} a small sample.`,
     },
   ];
+}
+
+export function reportCardLines(tell, sites) {
+  const [foundRight, foundRounds] = tell.found;
+  const [laterRight, laterRounds] = tell.check;
+  const rounds = foundRounds + laterRounds;
+  const right = foundRight + laterRight;
+  const usual = rounds
+    ? ((tell.base ?? 0) * foundRounds + (tell.base_check ?? tell.base ?? 0) * laterRounds) / rounds
+    : 0;
+  const site = sites[tell.site].replace(/^([abc]) /, (match) => match.toUpperCase());
+  return [
+    `${site} in ${right} of ${rounds} rounds (${pct(right, rounds)}%). Usually ${pct(usual, 1)}% in the same matches.`,
+    `Later matches: ${laterRounds ? `${laterRight} of ${laterRounds}` : "none yet"}${sheetSampleLabel(tell) ? ", small sample" : ""}`,
+  ];
+}
+
+export function listHabitSummary(entry) {
+  const tell = entry.firstHabit;
+  const [right, rounds] = tell.check;
+  const site = entry.map.sites[tell.site].replace(/^([abc]) /, (match) => match.toUpperCase());
+  return `${title(entry.map.map)}, ${entry.teamName}: ${title(tell.ability)} means ${site}, ${right} of ${rounds} (usually ${pct(tell.base_check ?? 0, 1)}%)${sheetSampleLabel(tell) ? ", small sample" : ""}`;
 }
 
 export function sheetIntro(window) {
@@ -183,7 +215,7 @@ export const sheetIfLabel = (team) => sheetIsHome(team) ? "If we show:" : "If yo
 export const sheetEmptyMessage = (team) => {
   const matches = team?.matches ?? 0;
   return sheetIsHome(team)
-    ? `No clear habit found. Counted: ${matches} ${matches === 1 ? "match" : "matches"}.`
+    ? `No clear habit found in ${matches} ${matches === 1 ? "match" : "matches"}.`
     : "No early habit passed the sheet rule. Keep your normal defense.";
 };
 export const sheetTitle = (team, map) => sheetIsHome(team)
