@@ -1,0 +1,156 @@
+Thu Dec 31 01:20:35 AM UTC 2026
+Junie 26.12.2 (4327.12) (pid=695): log file: /home/cloudshell-user/.junie/logs/log-2026-12-31_012036-pid-695.log
+Authenticated successfully
+● Found "firsttell/**" 
+firsttell/__init__.py
+firsttell/build.py
+firsttell/geometry.py
+firsttell/ingest.py
+firsttell/model.py
+...
+3 files more
+● Found "**/*.py" 
+firsttell/__init__.py
+firsttell/build.py
+firsttell/geometry.py
+firsttell/ingest.py
+firsttell/model.py
+...
+3 files more
+● Found "tests/**" 
+tests/core.test.mjs
+tests/test_engine.py
+● Found "function sheet|sheet\s*=|find_tells|proof" 
+firsttell/build.py [16—20]
+firsttell/build.py [141—145]
+firsttell/build.py [249—253]
+firsttell/build.py [268—272]
+firsttell/tells.py [47—51]
+...
+14 files more
+● Opened file
+web/core.js
+The sheet behavior was opened for review; no changes or test results were reported.
+● Opened file
+firsttell/tells.py
+The implementation file was opened to inspect its behavior; no changes were made.
+● Opened file
+firsttell/build.py [100 - 220]
+The build implementation was opened to inspect its logic; the output showed a partial excerpt, with much of the content truncated.
+● Opened file
+tests/test_engine.py [1 - 111]
+The Python test file was opened to inspect the existing tests.
+● Opened file
+tests/core.test.mjs
+The JavaScript test file was opened, but its contents were not summarized.
+● Found "core\.test|node tests|pytest|proof\." 
+README.md [19—23]
+tests/core.test.mjs [1—3]
+tests/test_engine.py [4—8]
+tests/test_engine.py [107—112]
+tests/test_engine.py [123—127]
+...
+2 files more
+● Opened file
+firsttell/build.py [1 - 111]
+The build script was opened for inspection; no changes or other outcomes were reported.
+● Opened file
+tests/test_engine.py [100 - 220]
+The test file was opened for inspection; no changes or test results were reported.
+● Opened file
+firsttell/sample.py
+The sample-data file was opened; no changes were made.
+● Opened file
+firsttell/build.py [186 - 275]
+The build script was opened for inspection; no changes or execution results were reported.
+● Edited files
+Updated tests/test_engine.py
+Added regression tests for final-test behavior, including fading and persistent habits, match partitioning, held-back data isolation, and Python/JavaScript selection consistency. The test file was updated; no test run is shown.
+! Running: .venv/bin/python -m pytest -q tests/test_engine.py -k 'final_test or share_sheet_selection'
+● .venv/bin/python -m pytest -q tests/test_engine.py -k 'final_test or share_sheet_selection'
+| ==================================== ERRORS ====================================
+| ...
+| !!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+| 1 error in 0.40s
+● Edited files
+Updated firsttell/tells.py
+The tell evaluation code was updated with sheet qualification and ranking rules, and a final holdout evaluation that reports habit, round, hit, and expected-hit totals.
+● Edited files
+Updated firsttell/build.py
+The build process now aggregates final-test results across eligible maps and includes them in the proof data.
+● Edited files
+Updated web/core.js
+The habit ranking now prioritizes entries with at least five checks before applying the existing score and check-count tie-breakers.
+● Opened file
+firsttell/tells.py
+The Python file was opened for inspection; no changes or test results were reported.
+● Opened file
+tests/test_engine.py [215 - 324]
+The test file was opened to inspect the existing assertions; no changes or test results were reported.
+● Opened file
+tests/core.test.mjs
+The JavaScript core test file was opened for inspection; no test results were reported.
+● Opened file
+firsttell/build.py [212 - 284]
+The implementation file was opened for inspection; no changes or test results were reported.
+● Edited files
+Updated firsttell/tells.py
+Removed two unused intermediate sets while retaining the existing analysis and held-record logic.
+● Edited files
+Updated tests/core.test.mjs
+The test now optionally checks shared habit data against expected abilities.
+● Edited files
+Updated tests/test_engine.py
+Added a test verifying the build reports final-test proof with the expected fields and valid counts.
+! Running: .venv/bin/python -m pytest -q tests/test_engine.py -k 'final_test or share_sheet_selection or build_reports_final_test'
+● .venv/bin/python -m pytest -q tests/test_engine.py -k 'final_test or share_sheet_selection or build_reports_final_test'
+| bash: which: line 1: syntax error: unexpected end of file
+| ...
+| ......                                                                   [100%]
+| 6 passed, 22 deselected in 1.39s
+All six selected tests passed, with 22 tests deselected.
+● Edited files
+Updated tests/test_engine.py
+The shared cross-runtime test fixture now covers exact five-round priority, the 15-point inclusion boundary, and below-threshold cases, with an explicit expected selection. The file was updated.
+! Running: .venv/bin/python -m pytest -q
+● .venv/bin/python -m pytest -q
+| bash: which: line 1: syntax error: unexpected end of file
+| ...
+| ............................                                             [100%]
+| 28 passed in 2.39s
+All 28 tests passed.
+! Running: git diff --stat
+! Running: git diff --check
+● git diff --check
+| bash: which: line 1: syntax error: unexpected end of file
+| bash: error importing function definition for `which'
+The whitespace check exited with code 0; the shell also reported an issue importing the `which` function.
+● git diff --stat
+| bash: which: line 1: syntax error: unexpected end of file
+| ...
+| web/core.js          |   3 +-
+| 5 files changed, 192 insertions(+), 7 deletions(-)
+The diff summary completed with exit code 0 and showed changes across five files. A shell warning appeared during the command.
+! Running: git diff -- firsttell/tells.py firsttell/build.py web/core.js tests/core.test.mjs tests/test_engine.py
+● git diff -- firsttell/tells.py firsttell/build.py web/core.js tests/core.test.mjs tests/test_engine.py
+| bash: which: line 1: syntax error: unexpected end of file
+| ...
+| .slice(0, 3);
+| }
+The diff shows updates to Python and JavaScript sheet selection, final holdout evaluation, build proof totals, and regression tests. The diff command exited successfully; no test or build results were included.
+● TASK RESULT
+Added an independent, whole-match final-quarter test and aggregated its results into `proof.final_test`.
+### Changes
+- Split each team’s matches chronologically into discovery, confirmation, and held-back groups; candidates are selected only from the first two groups using the Tell sheet rules.
+- Counted held-back habit hits against the team’s held-back site-rate expectation and aggregated totals across maps.
+- Aligned Python and JavaScript selection ordering, including prioritizing habits with at least five confirming rounds, and added shared regression coverage.
+### Verification
+- `.venv/bin/python -m pytest -q` — 28 passed.
+- `git diff --check` — passed; no commit made.
+# FILES
+Updated tests/test_engine.py
+Updated firsttell/tells.py
+Updated firsttell/build.py
+Updated web/core.js
+Updated tests/core.test.mjs
+Thu Dec 31 01:23:13 AM UTC 2026
