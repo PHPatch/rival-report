@@ -9,6 +9,8 @@ import {
 } from "../web/core.js";
 
 const m = JSON.parse(readFileSync(process.argv[2]));
+const shell = readFileSync(new URL("../web/index.html", import.meta.url), "utf8");
+const app = readFileSync(new URL("../web/app.js", import.meta.url), "utf8");
 assert.equal(m.drill.length, 5);
 for (const d of m.drill) {
   read(m.model, d.prior, d.seen).forEach((v, i) => assert.ok(Math.abs(v - d.read[i]) < 2e-3, `${v} vs ${d.read[i]}`));
@@ -36,7 +38,7 @@ assert.equal(calibrationSummary([
   [0.5, 100, 40, 60], [0.6, 100, 70, 65], [0.7, 30, 15, 18], [0.8, 19, 0, 18],
 ]), "It was too sure in 2 of 3 ranges with at least 20 rounds; the largest gap was 20 percentage points.");
 assert.equal(finalTestSummary({ habits: 2, rounds: 10, right: 7, expected: 4.2 }),
-  "Across 2 sheet habits, the site was right in 7 of 10 held-back rounds (70%), versus the teams' usual site in those rounds (42%). The held-back matches played no part in choosing the habits.");
+  "Across 2 habits from the Habit sheet, the predicted site was hit in 7 of 10 held-back rounds (70%), compared with each team's usual site in those rounds (42%). The held-back matches were not used to choose the habits.");
 assert.equal(finalTestSummary({ habits: 0, rounds: 0, right: 0, expected: 0 }), "");
 const liveModel = { bias: [0, 0], weights: Object.fromEntries(
   Array.from({ length: 11 }, (_, i) => [`ability-${i}@0`, [i / 10, -i / 10]])
@@ -112,8 +114,15 @@ assert.equal(sheetBreakAdvice({ name: "Other team" }, [{}]), "");
 assert.equal(sheetEmptyMessage({ name: "Cloud9 Academy", matches: 12 }), "No clear habit found in 12 matches.");
 assert.equal(sheetEmptyMessage({ name: "Cloud9 Academy", matches: 1 }), "No clear habit found in 1 match.");
 assert.equal(sheetEmptyMessage({ name: "Other team" }), "Nothing they do early is worth acting on. Hold your default.");
-assert.equal(sheetTitle({ name: "Cloud9 Academy" }), "What we give away");
-assert.equal(sheetTitle({ name: "Other team" }), "Tell sheet");
+assert.equal(sheetTitle({ name: "Cloud9 Academy" }, "ascent"), "Our habits on Ascent: what we give away");
+assert.equal(sheetTitle({ name: "Other team" }, "lotus"), "Other team's habits on Lotus");
+assert.match(shell, /<title>Rival Report<\/title>/);
+assert.match(shell, /<h1>Rival Report<\/h1>/);
+assert.match(shell, /Which of your opponent's habits will still be true next match\?/);
+assert.match(shell, />Habit sheet<\/a>/);
+assert.doesNotMatch(`${shell}\n${app}`, /First Tell|Tell sheet/);
+assert.match(app, /Rival Report/);
+assert.ok(app.includes("You got ${d.you} of ${m.drill.length} right. Rival Report got ${d.tool}."));
 const sameSpot = [habit("one", "held", 8, 10, 0.5, 0), habit("two", "held", 7, 10, 0.5, 0)];
 assert.equal(sheetMarkerPositions(sameSpot, [{ at: [0.5, 0.5] }])[0].x,
   0.5 - 0.026);

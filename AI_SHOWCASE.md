@@ -1,6 +1,6 @@
-# How Junie built the Tell sheet
+# How Junie built the Habit sheet
 
-The first version of First Tell (Report, Live read, Drill, Proof) was written with Claude, outside JetBrains tools. The Tell sheet was written by Junie CLI 26.12.2 with the free Junie Lite model, in eight prompts (`docs/junie/`), one commit each. Claude ran Junie and reviewed its work under PHPatch's direction. Junie only saw invented sample data.
+The first version of Rival Report (Report, Live read, Drill, Proof) was written with Claude, outside JetBrains tools. The Habit sheet was written by Junie CLI 26.12.2 with the free Junie Lite model, in eight prompts (`docs/junie/`), one commit each. Claude ran Junie and reviewed its work under PHPatch's direction. Junie only saw invented sample data.
 
 ## What happened
 
@@ -17,4 +17,4 @@ The first version of First Tell (Report, Live read, Drill, Proof) was written wi
 - Then check the page on real data yourself. Junie worked on invented teams, so it could not see that a tiny perfect sample would rank first in practice.
 - One prompt, one commit. When a rule turned out wrong, it was easy to see which prompt had set it.
 
-After Junie's last prompt we found one more gap by using the page: for some teams the Live read leans to a different site than the Tell sheet, because it learns from every team on the map. Claude added a line that says so. A later fix also gave the maps smooth outlines and real site letters.
+After Junie's last prompt we found one more gap by using the page: for some teams the Live read leans to a different site than the Habit sheet, because it learns from every team on the map. Claude added a line that says so. A later fix also gave the maps smooth outlines and real site letters.

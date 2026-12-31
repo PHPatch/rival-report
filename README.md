@@ -1,14 +1,14 @@
-# First Tell
+# Rival Report
 
-First Tell shows VALORANT coaches which early utility gives away the site an attacking team is about to hit, and whether that habit held up in later matches.
+Rival Report helps VALORANT coaches spot early utility habits that give away an attacking team's target site, then see whether those habits hold up in later matches.
 
 **[Try the demo](https://first-tell.amplify.app)** or [watch the video](https://youtu.be/KYugbY1SlQA). An entry in the Cloud9 x JetBrains hackathon, category 1.
 
-- **Tell sheet:** one page for the coach's folder. At most three habits: what you see, which site to expect, what to do. If nothing held up, it says so. Pick Cloud9 to see what they give away themselves.
+- **Habit sheet:** one page for the coach's folder. At most three habits: what you see, which site to expect, what to do. If nothing held up, it says so. Pick Cloud9 to see what they give away themselves.
 - **Report:** pick a team and map. See every habit, how it did later, and the latest rounds to watch.
 - **Live read:** tap what you have seen this round and watch the odds move.
 - **Drill:** watch the first 20 seconds of real rounds and call the site against the tool.
-- **Proof:** how often the read was right on matches it never learned from.
+- **Proof:** how often Rival Report chose the right site in matches it did not use to build its read.
 
 ## Run it
 
@@ -38,7 +38,7 @@ The page uses the real data when it is there and falls back to the labelled samp
 4. A habit must show up in at least 6 rounds of a team's earlier matches and beat that team's usual split. It is then checked on the team's later matches, and the page says if it faded.
 5. The live read is a small softmax regression per map. Each sighting adds a visible number of points.
 6. The backtest learns from the earlier 70% of rounds and is scored on the rest. One test shuffles the sites and requires the edge to vanish.
-7. The Tell sheet is stricter. A habit needs to be right in at least half of its later rounds and beat the usual rate there by 15 points. Small samples are pulled toward the usual rate before ranking.
+7. The Habit sheet is stricter. A habit needs to be right in at least half of its later rounds and beat the usual rate there by 15 points. Small samples are pulled toward the usual rate before ranking.
 
 Grouping of spots uses positions from all matches, but never the result of a round.
 
@@ -46,7 +46,7 @@ Site letters are in `firsttell/site_letters.json`, left to right as attackers se
 
 ## Built with JetBrains Junie
 
-Junie CLI wrote the Tell sheet in eight prompts, one commit each. The prompts, what it caught and what it missed are in [AI_SHOWCASE.md](AI_SHOWCASE.md). The rest of the project was written with Claude.
+Junie CLI wrote the Habit sheet in eight prompts, one commit each. The prompts, what it caught and what it missed are in [AI_SHOWCASE.md](AI_SHOWCASE.md). The rest of the project was written with Claude.
 
 ## Data
 

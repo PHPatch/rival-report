@@ -60,7 +60,7 @@ export function finalTestSummary(test) {
   if (!test || !Number.isFinite(test.rounds) || test.rounds <= 0) return "";
   const habits = test.habits ?? 0;
   const habitWord = habits === 1 ? "habit" : "habits";
-  return `Across ${habits} sheet ${habitWord}, the site was right in ${test.right} of ${test.rounds} held-back rounds (${pct(test.right, test.rounds)}%), versus the teams' usual site in those rounds (${pct(test.expected ?? 0, test.rounds)}%). The held-back matches played no part in choosing the habits.`;
+  return `Across ${habits} ${habitWord} from the Habit sheet, the predicted site was hit in ${test.right} of ${test.rounds} held-back rounds (${pct(test.right, test.rounds)}%), compared with each team's usual site in those rounds (${pct(test.expected ?? 0, test.rounds)}%). The held-back matches were not used to choose the habits.`;
 }
 
 const SHEET_MIN_ROUNDS = 5;
@@ -163,7 +163,9 @@ export const sheetEmptyMessage = (team) => {
     ? `No clear habit found in ${matches} ${matches === 1 ? "match" : "matches"}.`
     : "Nothing they do early is worth acting on. Hold your default.";
 };
-export const sheetTitle = (team) => sheetIsHome(team) ? "What we give away" : "Tell sheet";
+export const sheetTitle = (team, map) => sheetIsHome(team)
+  ? `Our habits on ${title(map)}: what we give away`
+  : `${team.name}'s habits on ${title(map)}`;
 
 const cleanSpotName = (name) => name.replace(/ \(\d+\)$/, "");
 
@@ -254,5 +256,5 @@ export function outline(cells, grid, level = 1, blur = 1, least = 24) {
   }).join("");
 }
 
-/** The team's own Tell sheet habits among the things seen so far this round. */
+/** The team's own Habit sheet habits among the things seen so far this round. */
 export const ownHabits = (team, seen, zones) => sheet(team, zones).filter((x) => seen.includes(`${x.ability}@${x.zone}`));

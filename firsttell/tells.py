@@ -103,7 +103,7 @@ def find_tells(rounds: list[dict], league: dict, n_sites: int,
 
 
 def sheet_tells(tells: list[dict]) -> list[dict]:
-    """Apply the Tell sheet's qualification, sample-size priority and limit."""
+    """Apply the Habit sheet's qualification, sample-size priority and limit."""
     eligible = []
     for tell in tells:
         right, rounds = tell["check"]
