@@ -3,7 +3,7 @@ import {
   sheetIsHome, sheetIntro, sheetIfLabel, sheetEmptyMessage,
   sheetTitle, sheetSpotLabel, sheetMarkerPositions, sheetIsOld, outline,
   possessive, shortName, calibrationSummary, finalTestSummary, finalTestDetails, hiddenNote, openingSheet, defaultSheetMap, liveOptions,
-  setupHeat, setupAbilities, setupStats, setupCoverSummary, setupTitle, setupTeams, setupsTestDetails, setupsTestLimit, setupsNote, setupAgentCheck, gadgetName, setupSpotName, busiestSetupSpots,
+  setupHeat, setupAbilities, setupStats, setupCoverSummary, setupTitle, setupTeams, setupsTestDetails, setupsTestLimit, setupsTestValue, setupsNote, setupAgentCheck, gadgetName, setupSpotName, busiestSetupSpots,
 } from "./core.js";
 
 const $ = (s) => document.querySelector(s);
@@ -480,7 +480,7 @@ function proof() {
       <section><h3>Do habits last?</h3><p>Each habit is found in a team's earlier matches, then checked in its later ones.</p>${later(tm, "A team's own habits")}${later(mp, "Other habits, most of them shared across teams")}
         <p class="quiet">Habits shared by many teams held up better in later matches than habits unique to one opponent. Trust the shared habits first.</p></section>
       <section><h3>Do setups last?</h3><p>${esc(setupsTestDetails(p.setups_test))}</p>
-        <div class="bars">${bar("This team", pct(p.setups_test.repeated, p.setups_test.checks), 1)}${bar("Other teams at the same spot", pct(p.setups_test.expected, p.setups_test.checks))}</div><p class="quiet">${esc(setupsTestLimit(p.setups_test))}</p></section>
+        <div class="bars">${bar("This team", pct(p.setups_test.repeated, p.setups_test.checks), 1)}${bar("Other teams at the same spot", pct(p.setups_test.expected, p.setups_test.checks))}</div><p>${esc(setupsTestValue(p.setups_test))}</p><p class="quiet">${esc(setupsTestLimit(p.setups_test))}</p></section>
       <section><h3>What this cannot tell you</h3><ul style="padding-left:20px;margin-top:0">
         <li>We read ${x.matches.toLocaleString("en-US")} matches. ${x.used.toLocaleString("en-US")} of ${x.total_rounds.toLocaleString("en-US")} rounds reached a plant after ${x.window} seconds. Rounds stopped earlier have no known target.</li>
         <li>A defender may not see or hear everything listed here.</li>

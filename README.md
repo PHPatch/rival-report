@@ -24,7 +24,9 @@ Rival Report helps VALORANT coaches prepare for the next opponent. It finds earl
 | Live read, on later matches | 8,320 rounds | 62% | 48%: guessing each team's usual site |
 | Setups, on matches hidden from them | 1,978 checks in 1,604 rounds | came back in 45% | 24%: how often other teams use the same spot |
 
-A setups check is one setup in one hidden round where the team played that agent. Counting every hidden round, setups came back 32% of the time, because teams change agents. Simply picking each team's most frequent setups, instead of using our rule, gets 32% on the checks above.
+A setups check is one setup in one hidden round where the team played that agent. Counting every hidden round, setups came back in 894 of 2,794 (32%), because teams change agents.
+
+Plain counting picks setups about as well as our rule: the same number of most frequent setups per page came back in 895 of 2,055 checks (44%). What the rule adds is when to trust them. Where a team passed it, their most frequent setup came back in 747 of 1,630 checks (46%). Where nothing passed, 939 of 3,154 (30%).
 
 For the first and last tests, each team's newest quarter of matches was held back. The sheet's rule picked 58 habits from the older matches, and only then were the hidden ones counted. Those habits made 182 calls on 169 different rounds. They come from 21 teams. That is a small sample, so read 65% as roughly 58 to 72%.
 

@@ -113,7 +113,8 @@ def test_build_writes_setup_spots_heat_and_proof(tmp_path):
         assert set(team["cover"]) == set(main_map["sites"])
     assert set(index["proof"]["setups_test"]) == {
         "setups", "checks", "rounds", "all_checks", "repeated", "expected", "gone",
-        "frequent_checks", "frequent_repeated"}
+        "frequent_checks", "frequent_repeated", "passed_top_checks",
+        "passed_top_repeated", "failed_top_checks", "failed_top_repeated"}
 
 
 def test_setup_map_counts_defense_rounds_without_plants(tmp_path):
@@ -155,3 +156,23 @@ def test_frequent_setups_are_plain_counts():
     top, = frequent_setups(rows_for("own"), {("cypher", "trapwire", "left lane"): (3, 50)})
     assert top["count"] == [60, 100]
     assert top["other"] == [3, 50]
+
+
+def test_plain_counting_gets_as_many_picks_as_the_rule():
+    rounds = rows_for("own", matches=8)
+    for r in rounds:
+        if int(r["start"]) % 10 < 3:  # a weaker second setup that the rule rejects
+            r["setups"] = r["setups"] | {("cypher", "spycam", "mid")}
+    others = rows_for("other", matches=8, setup_matches=set())
+    result = setups_test({"own": rounds, "other": others})
+    assert result["setups"] == 1
+    assert result["frequent_checks"] == result["checks"] == 20
+    assert result["passed_top_checks"] == 20
+
+
+def test_a_page_where_nothing_passes_counts_as_failed():
+    rounds = rows_for("own", matches=8, setup_matches={0})
+    others = rows_for("other", matches=8, setup_matches=set())
+    result = setups_test({"own": rounds, "other": others})
+    assert result["setups"] == result["frequent_checks"] == 0
+    assert (result["failed_top_checks"], result["failed_top_repeated"]) == (20, 0)

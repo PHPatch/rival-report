@@ -18,7 +18,8 @@ MIN_GAP = 0.15
 LIMIT = 3
 
 SETUPS_TEST_KEYS = ("setups", "checks", "rounds", "all_checks", "repeated", "expected", "gone",
-                    "frequent_checks", "frequent_repeated")
+                    "frequent_checks", "frequent_repeated", "passed_top_checks",
+                    "passed_top_repeated", "failed_top_checks", "failed_top_repeated")
 
 Setup = tuple[str, str, str]
 
@@ -174,9 +175,17 @@ def setups_test(rounds_by_team: dict[str, list[dict]]) -> dict:
             totals["gone"] += played == 0
         agents = {setup["agent"] for setup in selected}
         totals["rounds"] += sum(bool(agents & _agents(r)) for r in held)
-        if selected:  # the same pages, picking the most frequent setups instead
-            for setup in frequent_setups(analysis, others):
-                key = (setup["agent"], setup["ability"], setup["spot"])
-                totals["frequent_checks"] += held_played[setup["agent"]]
-                totals["frequent_repeated"] += held_repeated[key]
+        # Fair comparison: the same pages and as many setups, picked by plain counting.
+        # Then the top counted setup where the rule found something, and where it did not.
+        frequent = frequent_setups(analysis, others)
+        for n, setup in enumerate(frequent):
+            key = (setup["agent"], setup["ability"], setup["spot"])
+            checks, repeated = held_played[setup["agent"]], held_repeated[key]
+            if n < len(selected):
+                totals["frequent_checks"] += checks
+                totals["frequent_repeated"] += repeated
+            if n == 0:
+                page = "passed" if selected else "failed"
+                totals[f"{page}_top_checks"] += checks
+                totals[f"{page}_top_repeated"] += repeated
     return totals

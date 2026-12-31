@@ -45,7 +45,7 @@ Updated firsttell/build.py
   29 passed in 2.80s
 ```
 
-- **It built a second engine from one page of rules.** Prompt 18 described setups, how to test them and what to keep out of the data files. Claude had already tried the idea in a rough script on the real matches: 46% against 25%. Junie's version, which never saw a real match, gave 45% against 24%. Our own review then found that its "rounds" were checks, since one round can test two or three setups. Claude split the counts and added two harder comparisons.
+- **It built a second engine from one page of rules.** Prompt 18 described setups, how to test them and what to keep out of the data files. Claude had already tried the idea in a rough script on the real matches: 46% against 25%. Junie's version, which never saw a real match, gave 45% against 24%. Our own review then found that its "rounds" were checks, since one round can test two or three setups. Claude split the counts, then added a comparison that flattered the rule: it gave plain counting more, weaker picks. Our review caught that too. Compared fairly, plain counting gets 44%, so the rule's real value is telling a coach which teams to plan around (46% against 30%).
 
 ## What it got wrong, and how we caught it
 

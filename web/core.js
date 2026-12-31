@@ -386,9 +386,13 @@ export function setupAbilities(heat, agent = "") {
 /** The setups test in plain words. A check is one setup in one hidden round. */
 export function setupsTestDetails(t) {
   const n = (x) => x.toLocaleString("en-US");
-  return `Same test: we picked setups from each team's older matches, then checked them in the hidden newest ones. They came back in ${n(t.repeated)} of ${n(t.checks)} checks (${pct(t.repeated, t.checks)}%), across ${n(t.rounds)} rounds. Other teams use the same spots ${pct(t.expected, t.checks)}% of the time. Picking each team's most frequent setups instead gets ${pct(t.frequent_repeated, t.frequent_checks)}%.`;
+  return `Same test: we picked setups from each team's older matches, then checked them in the hidden newest ones. They came back in ${n(t.repeated)} of ${n(t.checks)} checks (${pct(t.repeated, t.checks)}%), across ${n(t.rounds)} rounds. Other teams use the same spots ${pct(t.expected, t.checks)}% of the time.`;
 }
-export const setupsTestLimit = (t) => `A check only counts when the team played that agent. For ${t.gone} of ${t.setups} setups the agent never came back. Counting every hidden round, setups came back ${pct(t.repeated, t.all_checks)}% of the time.`;
+export const setupsTestValue = (t) => {
+  const n = (x) => x.toLocaleString("en-US");
+  return `Plain counting picks setups about as well: as many per page came back in ${n(t.frequent_repeated)} of ${n(t.frequent_checks)} checks (${pct(t.frequent_repeated, t.frequent_checks)}%). What the test adds is when to trust them. Where a team passed it, their most frequent setup came back ${pct(t.passed_top_repeated, t.passed_top_checks)}% of the time. Where nothing passed, ${pct(t.failed_top_repeated, t.failed_top_checks)}%.`;
+};
+export const setupsTestLimit = (t) => `A check only counts when the team played that agent. For ${t.gone} of ${t.setups} setups the agent never came back. Counting every hidden round, setups came back in ${t.repeated.toLocaleString("en-US")} of ${t.all_checks.toLocaleString("en-US")} (${pct(t.repeated, t.all_checks)}%).`;
 export const setupsNote = (t) => t?.checks > 0
   ? `These counts helped pick the setups, so they run high. On hidden matches, setups picked this way came back ${pct(t.repeated, t.checks)}% of the time.` : "";
 
