@@ -1,5 +1,5 @@
-"""Invented rounds in the same shape as ``ingest`` writes. Teams, players and the
-map are made up. One habit is planted on purpose so tests can look for it."""
+"""Invented rounds in the same shape as ``ingest`` writes, including repeatable
+and abandoned defensive gadget placements."""
 
 from __future__ import annotations
 
@@ -20,14 +20,31 @@ def make_rounds(seed: int = 7, teams: int = 6, matches: int = 48, per_match: int
         px, py = rng.normal((x, y), spread)
         return [round(py), round(px)]  # engine: x forward, y right
 
+    defensive_matches = {team: [] for team in range(teams)}
+    for m in range(matches):
+        a = m % teams
+        b = (m + 1 + m // teams % (teams - 1)) % teams
+        for team in (a, b):
+            defensive_matches[team].append(m)
+    stopped_matches = (set(defensive_matches[1][int(len(defensive_matches[1]) * 0.75):])
+                       if teams > 1 else set())
     rounds = []
     for m in range(matches):
         a, b = m % teams, (m + 1 + m // teams % (teams - 1)) % teams
         for n in range(1, per_match + 1):
             atk, dfn = (a, b) if n <= per_match // 2 else (b, a)
             site = int(rng.random() < 0.5)
+            fallback_x = rng.normal(0, 3000)
+            if dfn == 0:
+                gadget_at = at(-3500, 9000, 120)
+            elif dfn == 1 and m not in stopped_matches:
+                gadget_at = at(3500, 9000, 120)
+            elif dfn == 1:
+                gadget_at = at(0, 9000, 400)
+            else:
+                gadget_at = at(fallback_x, 9000)
             casts = [{"t": -1.0, "p": "d", "name": "d", "side": "defender", "agent": "cypher",
-                      "ability": "trapwire", "at": at(rng.normal(0, 3000), 9000)},
+                      "ability": "trapwire", "at": gadget_at},
                      {"t": -1.0, "p": "s", "name": "s", "side": "attacker", "agent": "sova",
                       "ability": "recon-bolt", "at": at(0, -500)}]
             for ability, agent in KIT:

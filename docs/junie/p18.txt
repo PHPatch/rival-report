@@ -1,0 +1,17 @@
+New feature: where a team sets up on defense. A coach attacking this team wants to know which placed gadgets come back round after round, and whether that lasted.
+
+Python only in this step. New file firsttell/setups.py, wired into firsttell/build.py, tests first.
+
+Data: each round has casts with side, agent, ability, t (seconds after the barriers drop, negative before) and at (where the player stood). A placed gadget is a defender cast with t <= 0 and an ability in:
+PLACED = trapwire, spycam, cyber-cage, turret, alarmbot, nanoswarm, trademark, rendezvous, razorvine, shear, sonic-sensor.
+Use ALL rounds on the map, not only rounds with a plant.
+
+1. spots: kmeans (geometry.py) of all placed gadget positions on the map, 16 spots, named with name_zones in the attackers' view like the other spots.
+2. For one team, a setup is (agent, ability, spot). Its rate is rounds with it / rounds where the team's defenders used that agent at all. Count a round once per setup.
+3. find_setups(rounds, others, found_series=None): split whole matches by date, first 60% to find, the rest to check. Keep a setup if the agent was played in at least 8 found rounds and 5 check rounds, the rate is at least 0.40 in both parts, and the combined rate beats other teams' rate for the same agent, ability and spot by 0.15. `others` gives the other teams' counts, never including this team. Skip a setup if other teams played the agent in 20 rounds or fewer. Sort by the gap over other teams, keep 3, and keep only one of two that read the same (agent, ability, spot name without " (2)").
+4. setups_test(rounds_by_team, ...): for each team with at least 4 matches, find on the first 50%, check on the next 25%, then count the last 25%: totals of setups, rounds, repeated, expected (other teams' rate times rounds), and gone (setups whose agent was not played in the last 25%). Changing hidden rounds must never change which setups are chosen, apart from the other teams' rate.
+5. Also for each team: last match's agents on this map (attack and defense), number of defense rounds and matches, date range, and `cover`: for each site, the share of defense rounds with at least one placed gadget whose nearest site is that site.
+6. heat: for each team, counts of rounds on a 24 x 24 grid in the attackers' view by agent and ability, for all matches and for the last 5 matches. Store sparse rows [agent index, ability index, x, y, rounds all, rounds last 5] and the rounds each agent was played, all and last 5. Aggregates only: no single casts, times or round numbers.
+7. Write web/data/setups-<map>.json, one per map, and add the totals to index.json as proof.setups_test. Teams need at least 20 defense rounds. Keep the same team ids and cleaned names as the main file.
+8. sample.py must also invent defenders who place gadgets, with one team that repeats a setup and one that stops repeating it late, so `--sample` writes web/sample/setups-samplemap.json. The main sample results may change slightly; keep existing tests true. Update the test that lists the allowed files under web/sample.
+Run all tests. Don't commit.

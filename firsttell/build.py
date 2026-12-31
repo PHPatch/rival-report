@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date
 from pathlib import Path
 
@@ -17,6 +17,7 @@ import numpy as np
 
 from .geometry import SITE_WORDS, THREE_SITES, MapFrame, kmeans, name_zones, nearest
 from .model import SiteModel, team_prior
+from .setups import PLACED, find_setups, setups_test
 from .tells import features, final_test, find_tells
 
 WINDOW = 20.0          # seconds after the barriers drop
@@ -209,6 +210,125 @@ def build_map(name: str, rounds: list[dict], team_names: dict) -> dict:
     }
 
 
+def build_setups_map(name: str, all_rounds: list[dict], planted_rounds: list[dict],
+                     map_data: dict, team_names: dict) -> tuple[dict, dict]:
+    """Build aggregate defensive setup and gadget heat data from every map round."""
+    k = len(map_data["sites"])
+    plant_points = np.array([r["plant"]["at"] for r in planted_rounds], float)
+
+    def spawn(side):
+        return np.median([c["at"] for r in planted_rounds for c in r["casts"]
+                          if c["side"] == side and c["t"] < 0 and c["at"]], axis=0)
+
+    centres = kmeans(plant_points, k)
+    frame = MapFrame(spawn("attacker"), spawn("defender"), cloud_of(planted_rounds))
+    centres = centres[frame.to_view(centres)[:, 0].argsort()]
+    site_view = frame.to_view(centres)
+    placed = [(r, c) for r in all_rounds for c in r["casts"]
+              if c["side"] == "defender" and c["t"] <= 0 and c["ability"] in PLACED and c["at"]]
+    if placed:
+        spot_centres = kmeans(frame.to_view([c["at"] for _, c in placed]), 16)
+        spot_names = name_zones(
+            spot_centres, site_view, frame.to_view(spawn("attacker"))[0])
+    else:
+        spot_centres = np.empty((0, 2))
+        spot_names = []
+
+    by_team: dict[str, list[dict]] = defaultdict(list)
+    for r in all_rounds:
+        tid = r["defend"]["id"]
+        agents = {c["agent"] for c in r["casts"]
+                  if c["side"] == "defender" and c["agent"]}
+        setups, site_hits, cells = set(), set(), set()
+        for c in r["casts"]:
+            if not (c["side"] == "defender" and c["t"] <= 0
+                    and c["ability"] in PLACED and c["at"] and c["agent"]):
+                continue
+            view = frame.to_view(c["at"])[0]
+            spot = int(nearest(view, spot_centres)[0])
+            site_hits.add(int(nearest(c["at"], centres)[0]))
+            setups.add((c["agent"], c["ability"], spot_names[spot]))
+            cell = np.clip((view * 24).astype(int), 0, 23)
+            cells.add((c["agent"], c["ability"], int(cell[0]), int(cell[1])))
+        by_team[tid].append({**r, "agents": agents, "setups": setups,
+                             "_site_hits": site_hits, "_cells": cells})
+
+    team_labels = {t["id"]: t["name"] for t in map_data["teams"]}
+    teams = []
+    for tid, defense_rounds in by_team.items():
+        if len(defense_rounds) < 20 or tid not in team_labels:
+            continue
+        ordered = sorted(defense_rounds, key=lambda r: (r["date"], r.get("start", 0), str(r["series"])))
+        series_order = list(dict.fromkeys(r["series"] for r in ordered))
+        defense_series = set(series_order)
+        all_others = [r for other_id, rs in by_team.items() if other_id != tid for r in rs]
+        other_setup_counts, other_agent_counts = Counter(), Counter()
+        for r in all_others:
+            other_setup_counts.update(r["setups"])
+            other_agent_counts.update(r["agents"])
+        candidates = {key for r in defense_rounds for key in r["setups"]}
+        others = {key: (other_setup_counts[key], other_agent_counts[key[0]]) for key in candidates}
+        found = find_setups(defense_rounds, others)
+
+        appearances = [r for r in all_rounds
+                       if tid in (r["attack"]["id"], r["defend"]["id"])]
+        last_round = max(appearances, key=lambda r: (
+            r["date"], r.get("start", 0), str(r["series"])))
+        last_series = last_round["series"]
+        last_rows = [r for r in all_rounds
+                     if r["series"] == last_series
+                     and tid in (r["attack"]["id"], r["defend"]["id"])]
+        last_agents = {"attack": set(), "defense": set()}
+        for r in last_rows:
+            side = "attack" if r["attack"]["id"] == tid else "defense"
+            cast_side = "attacker" if side == "attack" else "defender"
+            last_agents[side].update(c["agent"] for c in r["casts"]
+                                     if c["side"] == cast_side and c["agent"])
+
+        last_five = set(series_order[-5:])
+        heat_all, heat_last = Counter(), Counter()
+        played_all, played_last = Counter(), Counter()
+        cover = np.zeros(k, int)
+        for r in defense_rounds:
+            played_all.update(r["agents"])
+            if r["series"] in last_five:
+                played_last.update(r["agents"])
+            for site in r["_site_hits"]:
+                cover[site] += 1
+            heat_all.update(r["_cells"])
+            if r["series"] in last_five:
+                heat_last.update(r["_cells"])
+        heat_agents = sorted(played_all)
+        heat_abilities = sorted({key[1] for key in heat_all})
+        agent_index = {agent: i for i, agent in enumerate(heat_agents)}
+        ability_index = {ability: i for i, ability in enumerate(heat_abilities)}
+        heat_rows = [[agent_index[a], ability_index[b], x, y, count, heat_last[(a, b, x, y)]]
+                     for (a, b, x, y), count in sorted(heat_all.items())]
+        heat = {
+            "grid": 24, "agents": heat_agents, "abilities": heat_abilities,
+            "rows": heat_rows,
+            "played": [[agent_index[a], played_all[a], played_last[a]] for a in heat_agents],
+        }
+        teams.append({
+            "id": tid, "name": team_labels.get(tid, plain(team_names.get(tid, tid))),
+            "defense_rounds": len(defense_rounds), "defense_matches": len(defense_series),
+            "from": min(r["date"] for r in defense_rounds),
+            "to": max(r["date"] for r in defense_rounds),
+            "last_match": {side: sorted(agents) for side, agents in last_agents.items()},
+            "cover": {site: round(int(cover[i]) / len(defense_rounds), 3)
+                      for i, site in enumerate(map_data["sites"])},
+            "setups": found, "heat": heat,
+        })
+    teams.sort(key=lambda t: (t["name"].casefold(), t["id"]))
+    data = {
+        "map": name,
+        "spots": [{"name": label, "at": np.round(point, 4).tolist()}
+                  for label, point in zip(spot_names, spot_centres)],
+        "teams": teams,
+    }
+    return data, dict(by_team)
+
+
 def pack_tell(t: dict, frame: MapFrame) -> dict:
     ability, zone = t["feature"]
     rows, dots = [], []
@@ -265,17 +385,24 @@ def build(rounds: list[dict], out: Path, sample: bool) -> dict:
         for side in ("attack", "defend"):
             names[r[side]["id"]] = r[side]["name"]
     by_map = defaultdict(list)
+    all_by_map = defaultdict(list)
     for r in rounds:
+        if r["map"]:
+            all_by_map[r["map"]].append(r)
         if usable(r):
             by_map[r["map"]].append(r)
     out.mkdir(parents=True, exist_ok=True)
     maps = []
+    setup_rounds_by_map = []
     final = {"habits": 0, "calls": 0, "rounds": 0, "right": 0, "expected": 0.0, "guess": 0}
     for name in sorted(by_map):
         if len(by_map[name]) < MIN_MAP_ROUNDS:
             continue
         m = build_map(name, by_map[name], names)
         maps.append(m)
+        setup_map, defense_by_team = build_setups_map(
+            name, all_by_map[name], by_map[name], m, names)
+        setup_rounds_by_map.append(defense_by_team)
         teams_by_id = defaultdict(list)
         for r in by_map[name]:
             teams_by_id[r["attack"]["id"]].append(r)
@@ -283,6 +410,8 @@ def build(rounds: list[dict], out: Path, sample: bool) -> dict:
         for key in ("habits", "calls", "rounds", "right", "expected", "guess"):
             final[key] += tested[key]
         (out / f"{name}.json").write_text(json.dumps(m, separators=(",", ":")))
+        (out / f"setups-{name}.json").write_text(
+            json.dumps(setup_map, separators=(",", ":")))
         b = m["backtest"]
         print(f"{name:9} rounds {m['rounds']:5}  later rounds {b['test']:4}  habit "
               f"{b['habit']['right'] / b['test']:.0%}  tells {b['tells']['right'] / b['test']:.0%}"
@@ -290,6 +419,13 @@ def build(rounds: list[dict], out: Path, sample: bool) -> dict:
     proof = total(maps)
     proof["matches"] = len({r["series"] for r in rounds})
     proof["final_test"] = {**final, "expected": round(final["expected"], 1)}
+    setup_test = {"setups": 0, "rounds": 0, "repeated": 0, "expected": 0.0, "gone": 0}
+    for defense_by_team in setup_rounds_by_map:
+        tested = setups_test(defense_by_team)
+        for key in setup_test:
+            setup_test[key] += tested[key]
+    setup_test["expected"] = round(setup_test["expected"], 1)
+    proof["setups_test"] = setup_test
     index = {
         "sample": sample, "window": WINDOW, "total_rounds": len(rounds),
         "planted": sum(bool(r["plant"]) for r in rounds),

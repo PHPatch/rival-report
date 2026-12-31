@@ -347,10 +347,13 @@ def test_no_match_data_in_git():
     assert files and not [x for x in files if x.endswith(bad) or x.startswith(("web/data", "cache"))]
     # A real file copied over the sample must fail too, so look inside
     assert sorted(x for x in files if x.startswith("web/") and x.endswith(".json")) == [
-        "web/sample/index.json", "web/sample/samplemap.json"]
+        "web/sample/index.json", "web/sample/samplemap.json",
+        "web/sample/setups-samplemap.json"]
     index = json.loads((ROOT / "web/sample/index.json").read_text())
     sample = json.loads((ROOT / "web/sample/samplemap.json").read_text())
+    setups = json.loads((ROOT / "web/sample/setups-samplemap.json").read_text())
     assert index["sample"] and sample["map"] == "samplemap"
+    assert setups["map"] == "samplemap"
 
 
 def test_only_small_excerpts_of_rounds(built):
